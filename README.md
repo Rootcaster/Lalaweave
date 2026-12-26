@@ -6,6 +6,8 @@
 
 A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.
 
+[Multilingual website sources](docs/) · Open `docs/index.html` in your browser.
+
 Linux · `./Lalaweave.sh`
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)

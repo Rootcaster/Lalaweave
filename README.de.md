@@ -6,6 +6,8 @@
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
+[Quellcode der mehrsprachigen Website](docs/) · Öffne `docs/index.html` im Browser.
+
 Linux · `./Lalaweave.sh`
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**

@@ -1,0 +1,59 @@
+const translations = {
+'title':['Lalaweave — A 3D outfit studio for your female Lalafell','Lalaweave — 3D-Atelier für deine Lalafell'],
+'nav a[href="#atelier"]':['Screenshots','Einblicke'],
+'nav a[href="#guide"]':['Guide','Anleitung'],
+'.pill':['Download ↓','Herunterladen ↓'],
+'.tag':['<i></i> VERSION 1.0.0   /   BETA 1','<i></i> VERSION 1.0.0   /   BETA 1'],
+'.hero h2':['A 3D studio for your female Lalafell','Ein 3D-Atelier für deine Lalafell'],
+'.hero p':['Give your Lalafell a bigger wardrobe! Tailor outfits from the Long Legs (Bibo+, YAB+, Rue+, Tre+…) to her size.','Große Auswahl für kleine Beine! Schneidere die Outfits der Langbeine (Bibo+, YAB+, Rue+, Tre+…) für deine Lalafell um und fülle ihren Kleiderschrank.'],
+'.hero .compat':['Currently for female Lalafell using FluxHD2 only.','Derzeit nur für weibliche Lalafell mit FluxHD2.'],
+'.actions .primary':['Download the beta ↓','Beta herunterladen ↓'],
+'.actions a:last-child':['Get started →','Erste Schritte →'],
+'#guide .label':['QUICK START','SCHNELLSTART'],
+'#guide h2':['Your first conversion','Deine erste Konvertierung'],
+'#guide p':['Have your game folder and Penumbra mod folder ready. To dress your Lalafell, you’ll need FluxHD2 and at least one compatible source body such as Rue+, YAB+, Tre+ or Bibo+.','Halte den Spielordner und deinen Penumbra-Mod-Ordner bereit. Für deine Lalafell brauchst du FluxHD2 und mindestens einen kompatiblen Ausgangskörper wie Rue+, YAB+, Tre+ oder Bibo+.'],
+'li:nth-child(1) div':['<h3>Pick an outfit</h3>On first launch, select the requested folders and click “Prepare”. Drag a PMP or ZIP file into the window. Choose an outfit made for female Hyur.','<h3>Wähle ein Outfit</h3>Gib beim ersten Start die gewünschten Ordner an und klicke auf „Vorbereiten“. Ziehe eine PMP- oder ZIP-Datei ins Fenster. Wähle ein Outfit für weibliche Hyuran.'],
+'li:nth-child(2) div':['<h3>Set up the variants</h3>Check the suggested size for each piece. Select the shapes you want from Vanilla, Middy and Shini, then click “Convert”.','<h3>Bereite die Varianten vor</h3>Prüfe die vorgeschlagene Größe für jedes Teil. Wähle unter Vanilla, Middy und Shini die gewünschten Formen aus und klicke auf „Umwandeln“.'],
+'li:nth-child(3) div':['<h3>Check the fit</h3>In “Diagnostics”, select the area you want to fix. Set the strength under “Adjustments”, wait for the preview to finish, then click “Apply”. Check the back and sides too.','<h3>Prüfe die Passform</h3>Wähle unter „Diagnose“ die Stelle aus, die du korrigieren möchtest. Stelle unter „Anpassungen“ die Stärke ein. Warte auf die Vorschau und klicke auf „Anwenden“. Prüfe auch die Rückseite und die Seiten.'],
+'li:nth-child(4) div':['<h3>Export your PMP</h3>Click “Export PMP” and import the new file into Penumbra. Choose the same shape as in FluxHD2. Check how the outfit moves in game.','<h3>Exportiere deine PMP-Datei</h3>Klicke auf „PMP exportieren“ und importiere die neue Datei in Penumbra. Wähle dieselbe Form wie in FluxHD2. Prüfe im Spiel, wie das Outfit in Bewegung aussieht.'],
+'#telecharger h2':['Install Lalaweave','Lalaweave installieren'],
+'#telecharger .compat':['This beta is only for female Lalafell using FluxHD2.','Diese Beta ist nur für weibliche Lalafell mit FluxHD2 verfügbar.'],
+'#telecharger > p + p':['The files are in a private GitHub repository. Sign in with an authorised account and open the <strong>Assets</strong> section of the beta release.','Die Dateien liegen in einem privaten GitHub-Repository. Melde dich mit einem berechtigten Konto an und öffne den Abschnitt <strong>Assets</strong> der Beta-Version.'],
+'article:first-child p':['Download and run <code>Lalaweave.exe</code>.','Lade <code>Lalaweave.exe</code> herunter und starte die Datei.'],
+'article:last-child p':['Make the AppImage executable or install the Flatpak. You only need one of the two.','Mache das AppImage ausführbar oder installiere das Flatpak. Du brauchst nur eines der beiden Formate.'],
+'#telecharger .primary':['Go to downloads ↗','Zu den Downloads ↗'],
+'#faq .label':['FREQUENTLY ASKED QUESTIONS','HÄUFIGE FRAGEN'],
+'#faq h2':['Need help?','Brauchst du Hilfe?'],
+'footer small':['Independent project · MIT licence','Unabhängiges Projekt · MIT-Lizenz'],
+'footer a:last-child':['Back to top ↑','Nach oben ↑'],
+'#close':['Close ×','Schließen ×']
+}
+const faq=[
+['Which characters can I convert outfits for?','Für welche Charaktere kann ich Outfits konvertieren?'],
+['Lalaweave currently converts outfits made for female Hyur exclusively for female Lalafell using FluxHD2.','Derzeit passt Lalaweave Outfits für weibliche Hyuran ausschließlich an weibliche Lalafell mit FluxHD2 an.'],
+['What about male Lalafell?','Und männliche Lalafell?'],
+['A version for male Lalafell based on TBSE bodies is a possibility. Nothing is confirmed and there’s no release date.','Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Bisher gibt es weder eine Zusage noch einen Termin.'],
+['Why does GitHub show a 404 error?','Warum zeigt GitHub einen 404-Fehler an?'],
+['Check that you’re signed in with an account that has access to the private Rootcaster/Lalaweave repository. GitHub may hide the page from other accounts.','Prüfe, ob dein angemeldetes Konto Zugriff auf das private Repository Rootcaster/Lalaweave hat. Ohne Berechtigung kann GitHub die Seite ausblenden.'],
+['Does conversion change the original file?','Ändert die Konvertierung die Originaldatei?'],
+['Conversion creates a new PMP. Projects store your adjustments and the path to the source file. Keep it in place so you can reopen your project.','Bei der Konvertierung entsteht eine neue PMP-Datei. Projekte speichern deine Anpassungen und den Pfad zur Quelldatei. Lass sie am selben Ort, damit du dein Projekt wieder öffnen kannst.'],
+['Do visibility settings affect the exported file?','Wirken sich die Sichtbarkeitseinstellungen auf den Export aus?'],
+['The checkboxes control the preview. You can choose the pieces again in Penumbra. A greyed-out box means the selected variant doesn’t include that piece.','Die Kästchen steuern die Vorschau. In Penumbra kannst du die Teile erneut auswählen. Ein ausgegrautes Kästchen bedeutet, dass das Teil in der gewählten Variante fehlt.'],
+['Which languages are available?','Welche Sprachen stehen zur Verfügung?'],
+['Lalaweave uses your system language if it’s English, French or German. Otherwise it defaults to English. You can switch languages for the session in the library.','Lalaweave übernimmt die Systemsprache, wenn sie Deutsch, Französisch oder Englisch ist. Sonst startet es auf Englisch. In der Bibliothek kannst du die Sprache für die laufende Sitzung ändern.'],
+['How do I install the beta on Linux?','Wie installiere ich die Beta unter Linux?'],
+['Open a terminal in your downloads folder. For the AppImage, run','Öffne ein Terminal im Download-Ordner. Für das AppImage verwende folgende Befehle'],
+['Or use Flatpak','Alternativ mit Flatpak']
+]
+const galleries={
+en:[
+['3D comparison','Kata’s Sosick outfit before and after conversion, with visibility options','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
+['Textures','Outfit preview with textures','Turn on “Textures” to see the available materials. Dyes and some effects may look different in game.'],
+['Adjustments','Panel for selecting outfit pieces','Find the piece in the thumbnails and select it to access the tools for moving, rotating and smoothing it.'],
+['Setup','Size and shape selection','Choose a size for each piece and select the shapes to include in your export.']],
+de:[
+['3D-Vergleich','Katas Sosick-Outfit vor und nach der Konvertierung mit Sichtbarkeitsoptionen','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
+['Texturen','Outfit mit Texturen','Aktiviere „Texturen“, um die verfügbaren Materialien zu sehen. Färbungen und manche Effekte können im Spiel anders aussehen.'],
+['Anpassungen','Auswahl der zu bearbeitenden Teile','Suche das Teil in den Vorschaubildern. Wähle es aus, um es zu verschieben, zu drehen oder zu glätten.'],
+['Vorbereitung','Größen und Körperformen auswählen','Wähle für jedes Teil eine Größe und lege fest, welche Formen du exportieren möchtest.']]
+}

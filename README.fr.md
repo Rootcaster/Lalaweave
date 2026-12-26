@@ -6,6 +6,8 @@
 
 Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
 
+[Sources du site multilingue](docs/) · Ouvre `docs/index.html` dans ton navigateur.
+
 Linux · `./Lalaweave.sh`
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
