@@ -2,13 +2,13 @@
 <component type="desktop-application">
   <id>io.github.rootcaster.Lalaweave</id>
   <name>Lalaweave</name>
-  <summary>Fit FFXIV outfits onto the FluxHD2 Lalafell</summary>
-  <summary xml:lang="fr">Adapte des tenues de FFXIV au Lalafell FluxHD2</summary>
-  <summary xml:lang="de">Passt FFXIV-Outfits an den FluxHD2-Lalafell an</summary>
+  <summary>Adapt outfits for female Lalafell with FluxHD2</summary>
+  <summary xml:lang="fr">Adapte des tenues à ta Lalafelle avec FluxHD2</summary>
+  <summary xml:lang="de">Passt FFXIV-Outfits an weibliche Lalafell mit FluxHD2 an</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="io.github.rootcaster"><name>RootCaster</name></developer>
-  <description><p>Converts Penumbra outfits made for female Hyur to the FluxHD2 Lalafell body, with guided corrections. Beta version.</p></description>
+  <description><p>Converts Penumbra outfits made for female Hyur to female Lalafell using FluxHD2, with guided corrections. Beta version.</p></description>
   <launchable type="desktop-id">io.github.rootcaster.Lalaweave.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases><release version="1.0.0~beta.1" date="2026-12-26" type="development"/></releases>

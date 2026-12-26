@@ -2,6 +2,8 @@
 
 # Lalaweave 1.0.0-beta.1
 
+**Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.**
+
 Linux · `./Lalaweave.sh`
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)

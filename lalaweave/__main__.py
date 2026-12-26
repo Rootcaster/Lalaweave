@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def _arguments():
-    p = argparse.ArgumentParser(prog='lalaweave', description='Fits FFXIV outfits made for female Hyur onto the FluxHD2 Lalafell.')
+    p = argparse.ArgumentParser(prog='lalaweave', description='Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.')
     p.add_argument('file', nargs='?', help='mod to open (.pmp or .zip)')
     p.add_argument('--convert', metavar='PMP', help='convert without opening the window'); p.add_argument('--output', metavar='PMP', help='new pack to create (never overwrites)')
     p.add_argument('--shapes', default='Middy,Vanilla,Shini', help='chest shapes, comma separated'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')

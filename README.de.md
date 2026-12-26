@@ -2,6 +2,8 @@
 
 # Lalaweave 1.0.0-beta.1
 
+**Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.**
+
 Linux · `./Lalaweave.sh`
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**

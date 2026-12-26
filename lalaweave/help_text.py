@@ -8,6 +8,7 @@ def P(g): return f'<a href="trouble:{g}">{txt('Guided fix')}</a>'
 
 def guide():
     return '\n'.join([
+        '<p>' + txt('Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.') + '</p>',
         '<h2>' + txt('What to do if…') + '</h2>',
         '<p>' + txt('Always start with the <b>Something is wrong</b> button: click the spot, choose a sentence, then the picture you prefer. The <b>advanced mode</b> tools are there for when no picture is right.') + '</p>',
         '<table cellpadding="7" cellspacing="0" width="100%">',
@@ -40,6 +41,7 @@ def about():
 
 
 ABOUT = (
+    'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.',
     'A 3D studio for fitting, adjusting and exporting outfits.',
     'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.',
     'This beta runs locally. Check the result in motion before using the exported outfit.',

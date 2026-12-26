@@ -215,7 +215,7 @@ class Pack:
                     with p.z.open(m) as a, z.open(n, 'w') as b:
                         while (d := a.read(1 << 20)): b.write(d)
                 put = lambda n, x: z.writestr(n, json.dumps(x, ensure_ascii=False, indent=2))
-                put('meta.json', dict(FileVersion=3, Name=f'{self.title} (FluxHD2){name_suffix}', Author=self.meta.get('Author') or '', Description=txt('Converted for FluxHD2 Lalafell with Lalaweave {version}. For private use.', version=version) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
+                put('meta.json', dict(FileVersion=3, Name=f'{self.title} (FluxHD2){name_suffix}', Author=self.meta.get('Author') or '', Description=txt('Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
                 base.setdefault('Version', 0); [base.pop(k, None) for k in ('Name', 'Description')]; put('default_mod.json', base)
                 for i, g in enumerate(groups, 1): g.setdefault('Version', 0); g.setdefault('Priority', 0); g.setdefault('DefaultSettings', 0); put(f'group_{i:03}_{re.sub(r"[^a-z0-9]+", "_", (g.get("Name") or "g").lower())[:40]}.json', g)
             if os.name != 'nt': os.chmod(tmp, 0o644)

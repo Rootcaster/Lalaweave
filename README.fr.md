@@ -2,11 +2,13 @@
 
 # Lalaweave 1.0.0-beta.1
 
+**Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
+
 Linux · `./Lalaweave.sh`
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
-Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** au corps **Lalafell FluxHD2**. Il lit un pack Penumbra (`.pmp`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
+Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** à **ta Lalafelle avec FluxHD2**. Il lit un pack Penumbra (`.pmp`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
 > **C’est une bêta, et il reste beaucoup de bugs.**
@@ -16,7 +18,7 @@ Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** a
 ## Ce qu’il te faut
 
 - Final Fantasy XIV et [Penumbra](https://github.com/xivdev/Penumbra).
-- Le corps Lalafell **FluxHD2**, installé dans Penumbra.
+- Le corps **FluxHD2** pour ta Lalafelle, installé dans Penumbra.
 - Le corps pour lequel ta tenue a été faite, installé dans Penumbra : **Rue+**, **YAB+**, **Tre+** ou **Bibo+**.
 
 Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur dossier parmi tes mods Penumbra : garde donc `FluxHD2`, `Rue+`, `YAB+`, `Tre+` ou `Bibo+` dans ces noms.
@@ -68,9 +70,9 @@ Tout peut être annulé. Tes corrections valent pour les trois formes de poitrin
 ## Comment ça marche
 
 1. **Reconnaître le corps.** La peau contenue dans la tenue est comparée aux corps que tu as installés.
-2. **Faire correspondre les deux corps.** Chaque point du corps Hyur reçoit son équivalent sur le corps Lalafell.
+2. **Faire correspondre les deux corps.** Chaque point du corps Hyur reçoit son équivalent sur le corps de ta Lalafelle.
 3. **Déplacer le tissu.** Le tissu près du corps suit le corps. Le tissu ample, comme une jupe, garde son tombé. Les bijoux et les boucles restent rigides.
-4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps Lalafell.
+4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps de ta Lalafelle.
 5. **Contrôler et réparer.** Lalaweave cherche la peau qui traverse, les vêtements qui se croisent, le tissu froissé et les bas qui passent sous les pieds, puis corrige ce qu’il peut.
 6. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
 
@@ -78,7 +80,7 @@ Tout se passe sur ton ordinateur. Lalaweave n’envoie rien sur Internet ; le li
 
 ## Limites
 
-- Uniquement les tenues pour Hyur féminin, et uniquement vers le Lalafell FluxHD2.
+- Uniquement les tenues pour Hyur féminin, et uniquement vers ta Lalafelle avec FluxHD2.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont, y compris les vestes qu’un mod range à un de ces emplacements.
 - Le contrôle se fait au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
 - Les chaussures à talons peuvent demander des corrections à la main.
@@ -88,7 +90,7 @@ Tout se passe sur ton ordinateur. Lalaweave n’envoie rien sur Internet ; le li
 
 - **« FluxHD2 n’est pas installé »** ou **« Aucun corps Hyur féminin »** : vérifie que tu as choisi le dossier qui contient tous tes mods Penumbra, et pas un seul mod.
 - **« Ce dossier n’est pas celui du jeu »** : choisis le dossier qui contient `game` et `boot`.
-- **La tenue s’affiche mal en jeu** : vérifie que la forme de poitrine est la même dans les deux mods, puis redessine ton personnage.
+- **La tenue s’affiche mal en jeu** : vérifie que la forme de poitrine est la même dans les deux mods, puis redessine ta Lalafelle.
 - **L’AppImage ne démarre pas** : il faut un système Linux de 2022 ou plus récent (glibc 2.35). Sinon, prends le Flatpak.
 
 <details>

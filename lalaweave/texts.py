@@ -1,5 +1,6 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.': ('Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.', 'Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.'),
     'Version {number} · Beta {beta}': ('Version {number} · Bêta {beta}', 'Version {number} · Beta {beta}'),
     'A 3D studio for fitting, adjusting and exporting outfits.': ('Un atelier 3D pour adapter, retoucher et exporter tes tenues.', 'Ein 3D-Studio zum Anpassen, Bearbeiten und Exportieren von Outfits.'),
     'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.': ('Compare la tenue d’origine au résultat, ajuste chaque pièce et enregistre tes retouches dans un projet.', 'Vergleiche Original und Ergebnis, passe einzelne Teile an und speichere deine Arbeit als Projekt.'),
@@ -47,7 +48,7 @@ TEXTS = {
     'Time left ≈ {left}    ·    Estimated finish {end}': ('Temps restant ≈ {left}    ·    Fin estimée à {end}', 'Verbleibend ≈ {left}    ·    Ende ca. {end}'),
 
     'Welcome to Lalaweave': ('Bienvenue dans Lalaweave', 'Willkommen bei Lalaweave'),
-    'This program fits outfits made for female Hyur onto your FluxHD2 Lalafell. Before you start, it has to read the bodies installed on your computer. This only happens once, and nothing is sent over the internet.': ('Ce programme adapte les tenues pour Hyur féminin à ton Lalafell FluxHD2. Avant de commencer, il doit lire les corps installés sur ton ordinateur. Cela n’arrive qu’une fois, et rien n’est envoyé sur Internet.', 'Dieses Programm passt Outfits für weibliche Hyuran an deinen FluxHD2-Lalafell an. Vorher muss es die auf deinem Computer installierten Körper einlesen. Das geschieht nur einmal, und es wird nichts ins Internet gesendet.'),
+    'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only. Before you start, it has to read the bodies installed on your computer. This only happens once, and nothing is sent over the internet.': ('Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2. Avant de commencer, il doit lire les corps installés sur ton ordinateur. Cela n’arrive qu’une fois, et rien n’est envoyé sur Internet.', 'Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an. Vorher muss es die auf deinem Computer installierten Körper einlesen. Das geschieht nur einmal, und es wird nichts ins Internet gesendet.'),
     '<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+)': ('<b>Dossier de tes mods Penumbra</b> (il doit contenir FluxHD2 et au moins un corps parmi Rue+, YAB+, Tre+ et Bibo+)', '<b>Dein Penumbra-Mod-Ordner</b> (er muss FluxHD2 und mindestens einen dieser Körper enthalten: Rue+, YAB+, Tre+, Bibo+)'),
     'Penumbra mod folder': ('Dossier des mods Penumbra', 'Penumbra-Mod-Ordner'),
     '<b>Game folder</b> (the one that contains “game”)': ('<b>Dossier du jeu</b> (celui qui contient « game »)', '<b>Spielordner</b> (der Ordner, der „game“ enthält)'),
@@ -63,7 +64,7 @@ TEXTS = {
     'FluxHD2 is not installed in this Penumbra mod folder.': ('FluxHD2 n’est pas installé dans ce dossier de mods Penumbra.', 'FluxHD2 ist in diesem Penumbra-Mod-Ordner nicht installiert.'),
     'FluxHD2 is incomplete: {what}': ('FluxHD2 est incomplet : {what}', 'FluxHD2 ist unvollständig: {what}'),
     'No female Hyur body (Rue+, YAB+, Tre+ or Bibo+) was found in this folder.': ('Aucun corps Hyur féminin (Rue+, YAB+, Tre+ ou Bibo+) trouvé dans ce dossier.', 'In diesem Ordner wurde kein weiblicher Hyuran-Körper (Rue+, YAB+, Tre+ oder Bibo+) gefunden.'),
-    'Fit an outfit made for female Hyur onto your FluxHD2 Lalafell. Choose a .pmp file, or drop it into this window.': ('Adapte une tenue pour Hyur féminin à ton Lalafell FluxHD2. Choisis un fichier .pmp, ou dépose-le dans cette fenêtre.', 'Passe ein Outfit für weibliche Hyuran an deinen FluxHD2-Lalafell an. Wähle eine .pmp-Datei oder ziehe sie in dieses Fenster.'),
+    'Fit an outfit made for female Hyur onto your female Lalafell with FluxHD2. Choose a .pmp file, or drop it into this window.': ('Adapte une tenue pour Hyur féminin à ta Lalafelle avec FluxHD2. Choisis un fichier .pmp, ou dépose-le dans cette fenêtre.', 'Passe ein Outfit für weibliche Hyuran an deine weibliche Lalafell mit FluxHD2 an. Wähle eine .pmp-Datei oder ziehe sie in dieses Fenster.'),
     'Choose a mod…': ('Choisir un mod…', 'Mod auswählen…'),
     'Choose a mod': ('Choisir un mod', 'Mod auswählen'),
     'Penumbra mods (*.pmp *.zip)': ('Mods Penumbra (*.pmp *.zip)', 'Penumbra-Mods (*.pmp *.zip)'),
@@ -325,7 +326,7 @@ TEXTS = {
     'This file already exists. Choose another name: Lalaweave never overwrites a pack.': ('Ce fichier existe déjà. Choisis un autre nom : Lalaweave n’écrase jamais un pack.', 'Diese Datei gibt es schon. Wähle einen anderen Namen: Lalaweave überschreibt nie ein Paket.'),
     'FluxHD2 chest': ('Poitrine FluxHD2', 'FluxHD2-Brust'),
     'Choose the same shape as in FluxHD2.': ('Choisir la même forme que dans FluxHD2.', 'Wähle dieselbe Form wie in FluxHD2.'),
-    'Converted for FluxHD2 Lalafell with Lalaweave {version}. For private use.': ('Converti pour Lalafell FluxHD2 avec Lalaweave {version}. Usage privé.', 'Mit Lalaweave {version} für FluxHD2-Lalafell umgewandelt. Nur für den privaten Gebrauch.'),
+    'Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.': ('Converti pour ta Lalafelle avec FluxHD2 avec Lalaweave {version}. Usage privé.', 'Mit Lalaweave {version} für weibliche Lalafell mit FluxHD2 umgewandelt. Nur für den privaten Gebrauch.'),
     'Variants: {items_list}': ('Variantes : {items_list}', 'Varianten: {items_list}'),
     'Adjustments: {items_list}': ('Retouches : {items_list}', 'Anpassungen: {items_list}'),
     'There is nothing to write for this part.': ('Rien à écrire pour cette pièce.', 'Für dieses Teil gibt es nichts zu schreiben.'),

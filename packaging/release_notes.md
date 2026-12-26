@@ -1,5 +1,7 @@
 # Lalaweave 1.0.0-beta.1
 
+**Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
+
 **Windows x64** — Téléchargez `Lalaweave.exe` et lancez-le.
 
 **Linux x86_64** — Choisissez un seul format.
