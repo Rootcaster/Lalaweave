@@ -1,0 +1,189 @@
+"""Editing tools. An edit is a small dictionary: it is replayed on each chest shape and can be undone."""
+import numpy as np
+from . import geo
+from .language import txt
+from .outfit import _procrustes, as_one_block
+AREAS = [('Chest', .60), ('Waist', .51), ('Hips', .40), ('Knees', .19), ('Hem', .04)]
+# key: (displayed name, when to use it)
+TOOLS = {
+    'move_part': ('Move', 'The part is in the wrong place. Its shape does not change.'),
+    'resize_part': ('Resize', 'The whole part is too small or too large, including its height.'),
+    'turn': ('Rotate', 'The part is tilted or faces the wrong way.'),
+    'widen': ('Widen or tighten', 'Too tight or too loose. The height does not change.'),
+    'lengthen': ('Lengthen or shorten', 'The garment is too short, or touches the ground.'),
+    'push_off': ('Push off the body', 'Skin shows through the fabric.'),
+    'on_top': ('Put on top', 'Two garments clip through each other.'),
+    'smooth_out': ('Smooth', 'The fabric has folds or bumps that the original does not have.'),
+    'softness': ('Rebuild the shape', 'The fabric follows the body too closely, or not enough. The part is recalculated.'),
+    'hang': ('Hang straight', 'A loose garment sinks in below the chest or at the back, unlike the original.'),
+    'brush': ('Push or pull', 'Just one small spot is wrong. Fix it with the mouse.'),
+    'original_shape': ('Keep original shape', 'A jewel or buckle is distorted.'),
+    'hide_skin': ('Hide the skin below', 'Skin pokes out during movement. Not for see-through fabric.'),
+}
+
+
+def local_weight(T, X, op, p):
+    """Weight 0..1 around the clicked point; 1 everywhere if the edit targets the whole part."""
+    c = op.get('centre')
+    if not c: return np.ones(len(p.Y))
+    d = np.linalg.norm(X[p.id] - X[c[0]][c[1]], axis=1); r = op.get('reach', .08); u = np.clip((d - .5 * r) / (.7 * r), 0, 1); return 1 - u * u * (3 - 2 * u)
+
+
+def smooth_deformation(p, X, rounds):
+    """Smooth the deformation, not the garment: folds drawn by the author stay."""
+    f = p.fabric; Y, x = f.average(p.Y), f.average(X); c = Y.mean(0); Y = Y - c; M = np.concatenate([np.ones((f.n, 1)), Y, x, np.einsum('ni,nj->nij', Y, Y).reshape(-1, 9), np.einsum('ni,nj->nij', x, Y).reshape(-1, 9)], 1); M = f.smooth_out(M, rounds)
+    my, mx = M[:, 1:4], M[:, 4:7]; C = M[:, 7:16].reshape(-1, 3, 3) - np.einsum('ni,nj->nij', my, my); B = M[:, 16:].reshape(-1, 3, 3) - np.einsum('ni,nj->nij', mx, my); t = np.maximum(np.trace(C, axis1=1, axis2=2), 1e-10)
+    k = np.clip(np.trace(B, axis1=1, axis2=2) / t, .2, 1.3); l = (.08 * t + 1e-9)[:, None, None]; J = np.linalg.solve(C + l * np.eye(3), np.transpose(B + l * k[:, None, None] * np.eye(3), (0, 2, 1))).transpose(0, 2, 1)
+    z = mx + np.einsum('nij,nj->ni', J, Y - my); return X + (z - x)[f.w]
+
+
+def clear_skin(T, shape_name, X, ids, margin=.001, bone_weights=None, rounds=6):
+    """Push nearby fabric out of the skin, with a gradual transition."""
+    S = T.target(shape_name)[1]
+    for id in ids:
+        p = T.component(id); f = p.fabric; nearby = (T.e[T.tr[id]] < .035) & (T.e[T.tr[id]] > -.0005); x = X[id]; w = 1. if bone_weights is None else bone_weights[id]
+        for t in range(rounds):
+            e, d, j = S.signed_distance(x, lambda a, b: (p.G[a] * S.G[b]).sum(1) > .15); k = (j >= 0) & nearby & (e < margin) & (e > -.03); b = np.where(k, margin - np.where(k, e, 0), 0); faces = p.T[nearby[p.T].all(1)]; b, N = T.centres(x, S, lambda a, b: (p.G[faces[a, 0]] * S.G[b]).sum(1) > .15, b, S.N[np.maximum(j, 0)], faces, np.ones(len(x), bool)); b = b * w
+            if not (b > 5e-5).any(): break
+            v = f.smooth_out(f.average(b[:, None] * N), 14 if t < 3 else 3, .6 * (f.average(b) > 0)); x = x + as_one_block(p, v)[f.w]
+        X[id] = x
+    return X
+
+
+def _axes(T, p, x):
+    """Centre and local axis of each point: arm, or leg for close-fitting fabric, otherwise the middle of the body."""
+    G = p.G; arms = G[:, [1, 7, 9, 10, 11, 12, 13]].sum(1), G[:, [2, 8, 14, 15, 16, 17, 18]].sum(1); fine = np.clip((.03 - T.amp[T.tr[p.id]]) / .015, 0, 1); legs = (G[:, 3] + G[:, 5]) * fine, (G[:, 4] + G[:, 6]) * fine; tor = np.maximum(1 - sum(arms) - sum(legs), 0) + 1e-6; s = tor + sum(arms) + sum(legs)
+    d = np.zeros_like(x); zc = np.median(x[:, 2]) * .3; d += tor[:, None] * (x - [0, 0, zc]) * [1, 0, 1]
+    for w, c in zip(legs, (1, -1)): d += w[:, None] * (x - [.067 * c, 0, -.01]) * [1, 0, 1]
+    for w, c in zip(arms, (1, -1)): a = np.array([.069 * c, .642, -.013]); u = geo.unit(np.array([.215 * c, .43, -.01]) - a); v = x - a; d += w[:, None] * (v - (v @ u)[:, None] * u)
+    return d / s[:, None]
+
+
+def _hollows(x, on, zc, n_a=72, n_h=36):
+    """How far each point lies inside a fabric stretched straight from top to bottom, all around the body."""
+    y = x[:, 1]; v = x[:, [0, 2]] - [0, zc]; r = np.linalg.norm(v, axis=1); a = (np.arctan2(v[:, 0], v[:, 1]) / (2 * np.pi) % 1) * n_a; lo, hi = y[on].min(), y[on].max(); h = np.clip((y - lo) / max(hi - lo, 1e-6), 0, 1) * (n_h - 1)
+    R = np.full((n_a, n_h), -1.); ia = np.round(a).astype(int) % n_a; ih = np.round(h).astype(int); np.maximum.at(R, (ia[on], ih[on]), r[on]); H = np.zeros_like(R); have = np.zeros(n_a)
+    for k in range(n_a):
+        i = np.flatnonzero(R[k] > 0)
+        if len(i) < 4: continue
+        hull = []
+        for j in i:       # upper outline of this vertical slice
+            while len(hull) > 1 and (R[k, hull[-1]] - R[k, hull[-2]]) * (j - hull[-2]) <= (R[k, j] - R[k, hull[-2]]) * (hull[-1] - hull[-2]): hull.pop()
+            hull.append(j)
+        H[k] = np.maximum(np.interp(np.arange(n_h), hull, R[k, hull]) - np.interp(np.arange(n_h), i, R[k, i]), 0); have[k] = 1
+    g = np.exp(-.5 * (np.arange(-4, 5) / 1.8) ** 2); n = sum(w * np.roll(have, s) for w, s in zip(g, range(-4, 5))); H = sum(w * np.roll(H, s, 0) for w, s in zip(g, range(-4, 5))) / np.maximum(n, 1e-9)[:, None]
+    a0 = np.floor(a).astype(int); fa = a - a0; h0 = np.minimum(np.floor(h).astype(int), n_h - 2); fh = h - h0; q = lambda i, j: H[i % n_a, j]
+    return ((1 - fa) * (1 - fh) * q(a0, h0) + fa * (1 - fh) * q(a0 + 1, h0) + (1 - fa) * fh * q(a0, h0 + 1) + fa * fh * q(a0 + 1, h0 + 1)) * on
+
+
+def hang_straight(p, x, amount):
+    """Fill the hollows that the original garment does not have; those drawn by the author stay."""
+    torso = 1 - np.minimum(p.G[:, [1, 2, 7, 8]].sum(1), 1); on = (torso > .5) & (x[:, 1] < .61)
+    if on.sum() < 50: return x
+    zc = float(np.median(x[on, 2])) * .3; f = p.fabric; d = np.maximum(_hollows(x, on, zc) - .7 * _hollows(p.Y, on, float(np.median(p.Y[on, 2])) * .3), 0) * amount / 100
+    v = x - [0, 0, zc]; v[:, 1] = 0; return x + as_one_block(p, f.smooth_out(f.average(d[:, None] * geo.unit(v)), 12))[f.w]
+
+
+def follow(T, X, before, ids):
+    """Whatever rests on a part (belt, chain, buckle) moves with it; small items stay rigid."""
+    Dx = np.zeros_like(T.Y)
+    for i in ids: Dx[T.tr[i]] = X[i] - before[i]
+    co = T.co; sel = np.isin(co['pj'], [k for k, p in enumerate(T.part_list) if p.id in ids]) & (co['e'] < .008) & co['ext']
+    for k, p in enumerate(T.part_list):
+        m = sel & (T.pid[co['i']] == k)
+        if p.id in ids or not m.any(): continue
+        f = p.fabric; i = f.w[co['i'][m] - T.tr[p.id].start]; v = np.einsum('nk,nkc->nc', co['B'][m], Dx[co['I'][m]]); c = np.bincount(i, minlength=f.n); V = np.stack([np.bincount(i, v[:, a], f.n) for a in range(3)], 1) / np.maximum(c, 1)[:, None]; t = c > 0
+        n = len(p.extent); part = np.bincount(f.lab, t, n) / np.maximum(np.bincount(f.lab, minlength=n), 1); mo = np.stack([np.bincount(f.lab, V[:, a], n) for a in range(3)], 1) / np.maximum(np.bincount(f.lab, t, n), 1)[:, None]; ok = part > .15
+        V = np.where(t[:, None], V, mo[f.lab]); V = f.smooth_out(V, 25, .5 * t); V = np.where((p.extent < .12)[f.lab][:, None], mo[f.lab], V); X[p.id] = X[p.id] + np.where(ok[f.lab][:, None], V, 0)[f.w]
+    return X
+
+
+def apply_edit(T, shape_name, X, op):
+    """Return new positions; X is not modified."""
+    o = op['tool']; ids = op.get('ids', []); before = X; X = dict(X); P = [T.component(i) for i in ids]
+    if o == 'hide_skin': return X
+    if o == 'brush':
+        x = X[ids[0]].copy(); x[np.asarray(op['where_at'], int)] += np.asarray(op['vec']).reshape(-1, 3); X[ids[0]] = x; return X
+    if o == 'softness':
+        n = T.adjust(shape_name, op['amount'], op.get('margin', 1.), {p.id: X[p.id] for p in T.part_list if p.id not in ids}); [X.__setitem__(i, n[i]) for i in ids]
+    elif o == 'push_off': X = clear_skin(T, shape_name, X, ids, op['amount'] / 1000, {i: local_weight(T, before, op, T.component(i)) for i in ids})
+    elif o == 'on_top': X = _put_on_top(T, shape_name, X, op)
+    elif o == 'original_shape':
+        for p in P: q = p.extent < op.get('dimension', .2); X[p.id] = _procrustes(p.Y, X[p.id], p.fabric.lab[p.fabric.w], q, np.full(len(p.Y), _scale(p, X[p.id]) * op.get('amount', 1.)))
+    elif o == 'hang':
+        for p in P: X[p.id] = hang_straight(p, smooth_deformation(p, X[p.id], max(int(.5 * op['amount']), 1)), op['amount'])
+        X = clear_skin(T, shape_name, X, ids, .001, rounds=3)
+        for p in P:       # what was under the garment goes back under it
+            for q in T.part_list:
+                m = (T.pid[T.co['i']] == T.part_list.index(p)) & (T.co['pj'] == T.part_list.index(q))
+                if q.id not in ids and m.sum() > 30 and T.co['ext'][m].mean() > .5: X = _put_on_top(T, shape_name, X, dict(ids=[p.id], other=q.id, amount=1.))
+    elif o == 'smooth_out':
+        for p in P: X[p.id] = smooth_deformation(p, X[p.id], int(op['amount']))
+        X = clear_skin(T, shape_name, X, ids, .0006, rounds=3)
+    else:
+        A = np.concatenate([X[p.id] for p in P]); c = A.mean(0); top_limit = A[:, 1].max()
+        for p in P:
+            x = X[p.id]
+            if o == 'move_part': X[p.id] = x + np.asarray(op['amount']) / 1000
+            elif o == 'resize_part': X[p.id] = c + (x - c) * (1 + op['amount'] / 100)
+            elif o == 'turn':
+                a = np.radians(op['amount']); R = np.eye(3)
+                for k, (i, j) in enumerate(((1, 2), (2, 0), (0, 1))): r = np.eye(3); r[i, i] = r[j, j] = np.cos(a[k]); r[i, j] = -np.sin(a[k]); r[j, i] = np.sin(a[k]); R = r @ R
+                X[p.id] = c + (x - c) @ R.T
+            elif o == 'widen':
+                w = np.ones(len(x))
+                if op.get('region') is not None: h = [z[1] for z in AREAS][::-1]; v = np.zeros(len(h)); v[len(h) - 1 - op['region']] = 1; w = np.interp(x[:, 1], h, v); w = w * w * (3 - 2 * w)
+                X[p.id] = x + _axes(T, p, x) * (w * op['amount'] / 100)[:, None]
+            elif o == 'lengthen':
+                br = p.G[:, [1, 2, 7, 8]].sum(1).mean() > .6; k = op['amount'] / 100
+                if br: a = np.array([.069, .642, -.013]); u = geo.unit(np.array([.146, -.212, .003])); sg = np.where(x[:, :1] > 0, 1, -1) * [1, 0, 0] + [0, 1, 1]; t = ((x * sg - a) @ u); t0 = t.min(); X[p.id] = x + (np.maximum(t - t0, 0) * k)[:, None] * u * sg
+                else: ref = min(top_limit, .47); y = x.copy(); b = np.maximum(ref - x[:, 1], 0); y[:, 1] -= k * b * np.clip(b / .05, 0, 1); X[p.id] = y
+    for i in ids:
+        if o not in ('push_off',) and op.get('centre'): X[i] = before[i] + (X[i] - before[i]) * local_weight(T, before, op, T.component(i))[:, None]
+    if o in ('widen', 'lengthen', 'move_part', 'resize_part', 'turn', 'push_off', 'hang'): X = follow(T, X, before, ids)
+    return X
+
+
+def _scale(p, X):
+    t = p.fabric; a = np.linalg.norm(p.Y[t.rep][t.a] - p.Y[t.rep][t.b], axis=1); b = np.linalg.norm(X[t.rep][t.a] - X[t.rep][t.b], axis=1); return float(np.median(b / np.maximum(a, 1e-9))) if len(a) else .6
+
+
+def _put_on_top(T, shape_name, X, op):
+    """Move op['ids'] in front of op['other'], only pushing away from the body."""
+    S = T.target(shape_name)[1]; q = T.component(op['other']); margin = op.get('amount', 1.) / 1000
+    for id in op['ids']:
+        p = T.component(id); f = p.fabric; w = local_weight(T, X, op, p); x = X[id]
+        U = geo.Surface(X[q.id], q.T, q.G, .02); k, _ = S.g.closest(U.P); b = np.where((k >= 0)[:, None], S.N[np.maximum(k, 0)], U.N); s = np.sign((U.N * b).sum(1)); U.N = U.N * np.where(s == 0, 1, s)[:, None]
+        edge = np.zeros(len(U.P), bool)
+        for t in range(7):
+            e, d, j = U.signed_distance(x, lambda a, c: (p.G[a] * U.G[c]).sum(1) > .2); fi = np.where(j >= 0, e, 0); lat = np.sqrt(np.maximum(np.where(j >= 0, d, 1) ** 2 - fi ** 2, 0)); m = (j >= 0) & (e < margin) & (e > -.018) & (lat < .004); b = np.where(m, margin - fi, 0) * w
+            if not (b > 5e-5).any(): break
+            v = f.smooth_out(f.average(b[:, None] * U.N[np.maximum(j, 0)]), 14 if t < 3 else 4, .6 * (f.average(b) > 0)); x = x + as_one_block(p, v)[f.w]
+        X[id] = x
+    return X
+
+
+# ---------- guided fix: one simple sentence -> three attempts
+PROBLEMS = [('skin', 'Skin shows through'), ('layer', 'One garment clips through another'), ('fold', 'The fabric has a bump or a hole'), ('crumpled', 'It is crumpled'), ('tight', 'It is too tight'), ('loose', 'It is too loose'), ('clings', 'It sinks in instead of hanging straight'), ('sleeve', 'The glove or sleeve is in the wrong place'), ('jewel', 'A jewel or buckle is distorted'), ('ground', 'It touches the ground or is too long')]
+
+
+def attempts(T, X, problem_kind, id, vertex, other=None):
+    """Three versions to compare, from lightest to strongest: [(label, edits)]."""
+    p = T.component(id); c = [id, int(vertex)]; y = X[id][vertex][1]; z = int(np.argmin([abs(y - h) for _, h in AREAS])); three_versions = tuple(map(txt, ('Light', 'Medium', 'Strong'))); loc = dict(centre=c, reach=.09); arms = p.G[:, [1, 2, 7, 8]].sum(1).mean() > .6
+    f = lambda l: [(n, [dict(o, ids=o.get('ids', [id])) for o in (v if isinstance(v, list) else [v])]) for n, v in zip(three_versions, l)]
+    if problem_kind == 'skin': return f([dict(tool='push_off', amount=v, **loc) for v in (1.2, 2.2, 3.8)])
+    if problem_kind == 'layer': return f([[dict(tool='on_top', other=other, amount=v, centre=c, reach=.14)] for v in (.8, 1.6, 3.)])
+    if problem_kind == 'fold': return [(txt('Softer'), [dict(tool='softness', ids=[id], amount=2.)]), (txt('Close to the body'), [dict(tool='softness', ids=[id], amount=.35)]), (txt('Smoothed'), [dict(tool='smooth_out', ids=[id], amount=150)])]
+    if problem_kind == 'crumpled': return f([dict(tool='smooth_out', amount=v, centre=c, reach=.12) for v in (15, 45, 120)])
+    if problem_kind in ('tight', 'loose'):
+        s = 1 if problem_kind == 'tight' else -1; o = {} if arms or np.ptp(X[id][:, 1]) < .18 else dict(region=z); return [(f'{s * v:+d} %', [dict(tool='widen', ids=[id], amount=s * v, **o)] + ([dict(tool='push_off', ids=[id], amount=.8)] if s < 0 else [])) for v in ((3, 6, 10) if not o else (5, 10, 16))]
+    if problem_kind == 'clings': return [(n, [dict(tool='hang', ids=[id], amount=v)]) for n, v in zip(three_versions, (40, 70, 100))]
+    if problem_kind == 'sleeve': return [(txt('Refitted'), [dict(tool='softness', ids=[id], amount=.35, margin=1.5)]), (txt('Slightly looser'), [dict(tool='widen', ids=[id], amount=5), dict(tool='push_off', ids=[id], amount=1.5)]), (txt('Much looser'), [dict(tool='widen', ids=[id], amount=12), dict(tool='push_off', ids=[id], amount=2.5)])]
+    if problem_kind == 'jewel': return [(txt(n), [dict(tool='original_shape', ids=[id], amount=v)]) for n, v in (('Smaller', .85), ('Normal size', 1.), ('Larger', 1.2))]
+    if problem_kind == 'ground': return [(f'{-v} %', [dict(tool='lengthen', ids=[id], amount=-v)]) for v in (4, 9, 16)]
+
+
+def describe(op, part_names):
+    n = txt(TOOLS[op['tool']][0]); v = op.get('amount'); q = ', '.join(part_names.get(i, i) for i in op.get('ids', []))
+    d = '' if v is None or op['tool'] in ('softness', 'original_shape', 'smooth_out') else f' ({"/".join(f"{x:g}" for x in v) if isinstance(v, (list, tuple)) else f"{v:g}"}{" %" if op['tool'] in ('resize_part', 'widen', 'lengthen', 'hang') else "°" if op['tool'] == 'turn' else " mm"})'
+    return txt('{tool}: {part_list}', tool=n, part_list=q) + d

@@ -1,0 +1,37 @@
+* {font-size:14px}
+QMainWindow,QDialog,QStackedWidget>QWidget {background:#151429}
+QLabel {color:#efeffa}
+QLabel#brand {font-size:24px;font-weight:700;letter-spacing:0px}
+QLabel#t {font-size:28px;font-weight:700}
+QLabel#q {font-size:17px;font-weight:650}
+QLabel#eyebrow {font-size:12px;letter-spacing:2px;color:#86efdb;font-weight:bold}
+QLabel#s {color:#b6b8cd}
+QLabel#ok,QLabel#beta {color:#bcebdd;background:#1b302f;padding:8px;border-radius:7px}
+QFrame#c,QWidget#card,QWidget#rail {background:#201f35;border-radius:14px}
+QWidget#rail {background:#201d38}
+QPushButton,QComboBox,QLineEdit,QDoubleSpinBox {background:#292b3b;color:#f4f3ff;border:1px solid #3a3d51;border-radius:7px;padding:8px 11px}
+QPushButton:hover,QComboBox:hover {background:#373950;border-color:#656886}
+QPushButton:checked,QPushButton#nav:checked {background:#463568;color:#e1d6ff;border-color:#8064b9}
+QPushButton#nav {text-align:left;padding:12px;background:transparent;border:1px solid transparent}
+QPushButton#nav:hover {background:#343247}
+QPushButton#p {background:#c8acff;color:#21173c;font-weight:bold;border-color:#c8acff}
+QPushButton#p:hover {background:#d6c8ff}
+QPushButton:disabled,QPushButton#p:disabled,QCheckBox:disabled {color:#89899b;background:#242531;border-color:#303143}
+QLineEdit:focus,QPushButton:focus {border-color:#c8acff}
+QScrollArea,QListWidget,QTextBrowser {border:none;background:transparent}
+QListWidget::item {padding:12px;border-bottom:1px solid #313343}
+QListWidget::item:hover {background:#2a2d40}
+QListWidget::item:selected {background:#3c3556;color:#f6f3ff}
+QCheckBox {spacing:9px;padding:5px;color:#e4e4f6}
+QCheckBox:hover {background:#303145;border-radius:6px}
+QCheckBox::indicator {width:18px;height:18px}
+QScrollBar:vertical {background:transparent;width:10px}
+QScrollBar::handle:vertical {background:#706691;border-radius:5px;min-height:36px}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+QSplitter::handle {background:#393b4c}
+QProgressBar {background:#31334a;border:0;border-radius:3px}
+QProgressBar::chunk {background:#74e5cf}
+QTabWidget::pane {border:1px solid #35384b;background:#1e202c}
+QTabBar::tab {background:#222432;color:#bfc1d6;padding:12px 10px;border-bottom:2px solid #35384b}
+QTabBar::tab:selected {background:#392f54;color:#dfd4ff;border-bottom:2px solid #c8acff}
+QTabBar::tab:disabled {color:#787c8f}

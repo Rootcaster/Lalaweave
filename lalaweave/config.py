@@ -1,0 +1,58 @@
+"""User folders and settings."""
+import json, os, re, sys
+from pathlib import Path
+VERSION = '1.0.0-beta.1'
+
+
+def _base():
+    if os.name == 'nt': return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData/Local') / 'Lalaweave'
+    if sys.platform == 'darwin': return Path.home() / 'Library/Application Support/Lalaweave'
+    return Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share') / 'lalaweave'
+
+
+BASE = Path(os.environ.get('LALAWEAVE_HOME') or _base().with_name("lalaweave"))
+DATA = BASE / 'app_data'; PROJECTS = BASE / 'projects'; SETTINGS = BASE / 'settings.json'
+
+
+def read_data():
+    try: return json.loads(SETTINGS.read_text(encoding='utf-8'))
+    except (OSError, ValueError): return {}
+
+
+def write_data(**kw):
+    BASE.mkdir(parents=True, exist_ok=True); d = {**read_data(), **kw}
+    SETTINGS.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding='utf-8'); return d
+
+
+def _native(p):
+    """Windows path written by the game under Wine -> Linux path."""
+    if not p or os.name == 'nt': return p
+    p = p.replace('\\', '/'); return p[2:] if re.match(r'[Zz]:/', p) else p
+
+
+def _launchers():
+    h = Path.home()
+    if os.name == 'nt': return [Path(os.environ.get('APPDATA') or h / 'AppData/Roaming') / 'XIVLauncher']
+    return [h / '.xlcore', h / '.var/app/dev.goats.xivlauncher/.xlcore', h / 'Library/Application Support/XIV on Mac']
+
+
+def guess_folders():
+    """Find the mod folder (Penumbra setting) and the game folder (launcher setting, then the usual places)."""
+    r = read_data(); mods = [r.get('mods')]; game_dir = [r.get('game_dir')]
+    for l in _launchers():
+        for f in ('Penumbra/config/penumbra.json', 'Penumbra.json'):       # current location, then the old one
+            try: mods.append(_native(json.loads((l / 'pluginConfigs' / f).read_text(encoding='utf-8-sig')).get('ModDirectory')))
+            except (OSError, ValueError, AttributeError): pass
+        try: game_dir.append(json.loads((l / 'launcherConfigV3.json').read_text(encoding='utf-8-sig')).get('GamePath'))
+        except (OSError, ValueError, AttributeError): pass
+        try: game_dir += [m[1].strip() for m in re.finditer(r'(?m)^GamePath=(.+)$', (l / 'launcher.ini').read_text(encoding='utf-8'))]
+        except (OSError, ValueError): pass
+        game_dir.append(l / 'ffxiv')
+    game_dir += ['C:/Program Files (x86)/SquareEnix/FINAL FANTASY XIV - A Realm Reborn', 'C:/Program Files (x86)/Steam/steamapps/common/FINAL FANTASY XIV Online', Path.home() / '.local/share/Steam/steamapps/common/FINAL FANTASY XIV Online']
+    def ok(l, f):
+        for x in l:
+            try:
+                if x and f(Path(x)).is_dir(): return str(x)
+            except OSError: pass
+        return ''
+    return ok(mods, lambda p: p), ok(game_dir, lambda p: p / 'game/sqpack/ffxiv')

@@ -1,0 +1,25 @@
+name: "An outfit does not convert · Une tenue ne se convertit pas · Ein Outfit lässt sich nicht umwandeln"
+description: "Send me the link to the mod so that I can test it · Envoie-moi le lien du mod · Schick mir den Link zum Mod"
+title: "[Mod] "
+labels: [mod]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **EN** Please give the link to the mod page, not the mod file itself. English, French and German are all fine.
+        **FR** Donne le lien de la page du mod, pas le fichier du mod. Tu peux écrire en français, en anglais ou en allemand.
+        **DE** Bitte gib den Link zur Mod-Seite an, nicht die Mod-Datei selbst. Deutsch, Englisch und Französisch sind in Ordnung.
+  - type: input
+    id: lien
+    attributes: {label: "Link to the mod · Lien du mod · Link zum Mod", placeholder: "https://…"}
+    validations: {required: true}
+  - type: textarea
+    id: probleme
+    attributes: {label: "What goes wrong? · Que se passe-t-il ? · Was geht schief?", description: "Error message, variants chosen, screenshot, or the report made by Lalaweave · Message d’erreur, variantes choisies, capture ou signalement · Fehlermeldung, gewählte Varianten, Screenshot oder Bericht"}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: "Lalaweave version"}
+  - type: dropdown
+    id: systeme
+    attributes: {label: "System · Système", options: ["Windows (.exe)", "Linux (AppImage)", "Linux (Flatpak)", "Source"]}
