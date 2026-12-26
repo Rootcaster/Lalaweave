@@ -20,7 +20,7 @@ jobs:
       - run: python check_project.py
       - name: Program
         run: |
-          pyinstaller --noconfirm --windowed --name lalaweave --paths . --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --collect-data lalaweave packaging/launch.py
+          pyinstaller --noconfirm --windowed --name lalaweave --paths . --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data "lalaweave/lalaweave.qss:lalaweave" --add-data "lalaweave/lalaweave.svg:lalaweave" --add-data "lalaweave/icon.png:lalaweave" packaging/launch.py
           packaging/slim.sh
           xvfb-run -a dist/lalaweave/lalaweave --self-test
       - name: AppImage
@@ -48,7 +48,7 @@ jobs:
       - name: Program
         shell: bash
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name Lalaweave --icon packaging/lalaweave.ico --paths . --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --collect-data lalaweave packaging/launch.py
+          pyinstaller --noconfirm --onefile --windowed --name Lalaweave --icon packaging/lalaweave.ico --paths . --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data "lalaweave/lalaweave.qss:lalaweave" --add-data "lalaweave/lalaweave.svg:lalaweave" --add-data "lalaweave/icon.png:lalaweave" packaging/launch.py
           r=0; dist/Lalaweave.exe --self-test --log check.txt || r=$?; cat check.txt || true; echo "code $r"; exit $r
       - uses: actions/upload-artifact@v7
         with: {name: windows, path: dist/Lalaweave.exe, if-no-files-found: error}

@@ -28,4 +28,6 @@ def self_check():
         from OpenGL import GL
         from . import renderer; return f'{len(tools.TOOLS)} drawings, OpenGL {GL.glGetString(GL.GL_VERSION).decode()}' + (', software' if renderer.SOFTWARE else '')
     print('Lalaweave', config.VERSION, sys.version.split()[0], sys.platform)
-    step('texts', texts); step('computation', compute); step('main_window', main_window); step('3D', drawings); return 1 if n else 0
+    step('texts', texts); step('computation', compute); step('main_window', main_window)
+    if not n: step('3D', drawings)
+    return 1 if n else 0
