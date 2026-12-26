@@ -8,7 +8,7 @@ Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst Fehlal
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
-[Quellcode der mehrsprachigen Website](docs/) · Öffne `docs/index.html` im Browser.
+[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 2 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.2) · [Quellcode der mehrsprachigen Website](docs/)
 
 Linux · `./Lalaweave.sh`
 
@@ -47,7 +47,7 @@ Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners i
 3. **Umwandeln.** Beim ersten Mal mit einem bestimmten Körper dauert es etwa eine Minute.
 4. **Vergleichen.** Links steht das Original, rechts dein Outfit. Zweifelhafte Stellen sind eingekreist.
 5. **Paket erstellen** und in Penumbra importieren. Wähle dieselbe Brustform wie in FluxHD2 (Vanilla, Middy oder Shini).
-   Hatte der Autor eine Option „None“ vorgesehen, bleibt sie in Penumbra verfügbar. Enthält eine `.zip` ein Paket pro Körper, wähle auf dem zweiten Bildschirm, welches umgewandelt wird.
+   Hatte der Autor eine Option „None“ vorgesehen, bleibt sie in Penumbra verfügbar. Bei mehreren PMP-Dateien in einem ZIP wählst du die gewünschte Datei beim Öffnen oder direkt in der Bibliothek aus.
 6. **Im Spiel in Bewegung testen.** Wenn du einen Fehler siehst, klicke auf der Startseite auf **Ich habe im Spiel einen Fehler gesehen**: Du machst dort weiter, wo du aufgehört hast.
 
 ## Welchen Körper für das Oberteil wählen

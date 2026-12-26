@@ -8,7 +8,7 @@ La bibliothèque affiche chaque PMP des archives ZIP séparément. Tu peux aussi
 
 Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
 
-[Sources du site multilingue](docs/) · Ouvre `docs/index.html` dans ton navigateur.
+[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 2](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.2) · [Sources du site multilingue](docs/)
 
 Linux · `./Lalaweave.sh`
 
@@ -47,7 +47,7 @@ Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur do
 3. **Convertir.** La première fois avec un corps donné, il faut environ une minute.
 4. **Comparer.** L’original est à gauche, ta tenue à droite. Les endroits douteux sont entourés.
 5. **Créer le pack** et l’importer dans Penumbra. Choisis la même forme de poitrine que dans FluxHD2 (Vanilla, Middy ou Shini).
-   Si l’auteur avait prévu un choix « Aucun », il reste disponible dans Penumbra. Si un `.zip` contient un pack par corps, choisis lequel convertir sur le deuxième écran.
+   Si l’auteur avait prévu un choix « Aucun », il reste disponible dans Penumbra. Si un ZIP contient plusieurs PMP, choisis celui à convertir dès l’ouverture ou sélectionne-le directement dans la bibliothèque.
 6. **Essayer en jeu, en bougeant.** Si tu vois un défaut, clique sur **J’ai vu un défaut en jeu** à l’accueil : ton travail reprend là où tu l’avais laissé.
 
 ## Quel corps choisir pour le haut

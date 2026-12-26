@@ -16,3 +16,7 @@ h2{font-size:clamp(32px,4vw,53px);letter-spacing:-.045em;margin:12px 0 22px}.her
 @media(max-width:900px){nav{gap:12px;flex-wrap:wrap}}
 @media(max-width:550px){nav a[href="#guide"],nav .pill{display:none}}
 html[lang=de] main{hyphens:auto;overflow-wrap:anywhere}
+.platforms article{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:10px}
+.platforms article h3,.platforms article p{width:100%;margin:0}
+.platforms .asset{color:var(--mint);padding:8px 13px;border:1px solid #8df1dc66;border-radius:22px;font-size:15px;font-weight:600}
+.platforms .asset:hover,.platforms .asset:focus-visible{background:var(--mint);color:#100f1d}

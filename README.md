@@ -8,7 +8,7 @@ The library lists each PMP inside ZIP archives separately. You can dismiss a fal
 
 A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.
 
-[Multilingual website sources](docs/) · Open `docs/index.html` in your browser.
+[Website](https://rootcaster.github.io/Lalaweave/) · [Download beta 2](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.2) · [Multilingual website sources](docs/)
 
 Linux · `./Lalaweave.sh`
 
@@ -47,7 +47,7 @@ Lalaweave contains none of these. It recognises them by the name of their folder
 3. **Convert.** The first time with a given body takes about a minute.
 4. **Compare.** The original is on the left, your outfit on the right. Doubtful spots are circled.
 5. **Create the pack** and import it into Penumbra. Choose the same chest shape as in FluxHD2 (Vanilla, Middy or Shini).
-   If the author provided a “None” choice, it stays available in Penumbra. If a `.zip` holds one pack per body, choose which one to convert on the second screen.
+   If the author provided a “None” choice, it stays available in Penumbra. If a ZIP contains multiple PMPs, choose one when you open the archive or select it directly in the library.
 6. **Try it in game, while moving.** If you see a problem, click **I saw a problem in game** on the home page: your work resumes where you left it.
 
 ## Which body to choose for the top
