@@ -2,6 +2,8 @@
 
 **Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
 
+Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
+
 **Windows x64** — Téléchargez `Lalaweave.exe` et lancez-le.
 
 **Linux x86_64** — Choisissez un seul format.

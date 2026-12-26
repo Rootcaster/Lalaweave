@@ -1,5 +1,6 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.': ('Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.', 'Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.'),
     'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.': ('Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.', 'Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.'),
     'Version {number} · Beta {beta}': ('Version {number} · Bêta {beta}', 'Version {number} · Beta {beta}'),
     'A 3D studio for fitting, adjusting and exporting outfits.': ('Un atelier 3D pour adapter, retoucher et exporter tes tenues.', 'Ein 3D-Studio zum Anpassen, Bearbeiten und Exportieren von Outfits.'),

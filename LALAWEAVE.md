@@ -2,6 +2,8 @@
 
 **Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
 
+Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
+
 Le lanceur Linux est `./Lalaweave.sh`. Les données de travail et les projets restent dans donnees/, en dehors du dépôt. La langue du système est détectée au démarrage. Les langues disponibles sont le français, l’allemand et l’anglais. Les autres langues utilisent l’anglais. Le menu ou --lang permet de changer la langue pour la session.
 
 La bibliothèque liste les PMP du dossier choisi, sans parcourir les sous-dossiers. Double-cliquer ou chercher puis appuyer sur Entrée. Ctrl+O accepte également les ZIP. Les projets se retrouvent dans Mes projets.

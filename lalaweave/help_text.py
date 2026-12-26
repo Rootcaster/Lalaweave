@@ -9,6 +9,7 @@ def P(g): return f'<a href="trouble:{g}">{txt('Guided fix')}</a>'
 def guide():
     return '\n'.join([
         '<p>' + txt('Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.') + '</p>',
+        '<p>' + txt('A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.') + '</p>',
         '<h2>' + txt('What to do if…') + '</h2>',
         '<p>' + txt('Always start with the <b>Something is wrong</b> button: click the spot, choose a sentence, then the picture you prefer. The <b>advanced mode</b> tools are there for when no picture is right.') + '</p>',
         '<table cellpadding="7" cellspacing="0" width="100%">',
