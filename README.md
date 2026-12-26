@@ -2,7 +2,7 @@
 
 # Lalaweave 1.0.0-beta.1
 
-Linux · `./Lalaweave`
+Linux · `./Lalaweave.sh`
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
