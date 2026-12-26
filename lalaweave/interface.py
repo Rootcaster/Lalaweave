@@ -1,8 +1,9 @@
 """Lalaweave window: a simple path by default, full tools in advanced mode."""
+from functools import lru_cache
 import json, re, sys, time, traceback
 from html import escape
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import numpy as np
 from PySide6.QtCore import QBuffer, QEvent, QFile, QLibraryInfo, QLocale, QObject, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPalette, QColor, QPixmap, QSurfaceFormat, QKeySequence, QShortcut
@@ -11,7 +12,7 @@ from . import help_text, config, bodies, geo, illustrations, language, tools, pr
 from .texts import TEXTS
 from .bodies import JEWELS, SHAPES, PLACES, menu_order
 from .language import LANGUAGES, txt
-from .pack import NAMES, Pack
+from .pack import NAMES, Pack, archive_entries
 from .viewer import Viewer
 from .eta import Estimate, duration
 COLOURS = [(.78, .40, .39), (.36, .56, .77), (.85, .70, .34), (.47, .68, .49), (.63, .49, .74), (.85, .57, .34), (.42, .68, .70), (.72, .55, .45)]; SKIN = (.89, .76, .68)
@@ -33,6 +34,11 @@ class Job(QThread):
         except (ValueError, OSError) as e: self.failed.emit(str(e), traceback.format_exc())
         except Exception as e: self.failed.emit(txt('An unexpected problem occurred.'), traceback.format_exc())
         else: self.completed.emit(r)
+
+
+@lru_cache(maxsize=128)
+def indexed_members(path, mtime_ns, size):
+    return archive_entries(path)
 
 
 def read_pack(f, member=None):
@@ -148,7 +154,7 @@ class MainWindow(QMainWindow):
         self.order = QComboBox()
         self.order.addItems([txt('Newest first'),txt('Mod name'),txt('File size')])
         self.order.activated.connect(lambda _: self.list_files())
-        self.files.itemActivated.connect(lambda i: self.load_mod(i.data(Qt.UserRole)))
+        self.files.itemActivated.connect(self.open_library_item)
         self.filter = QLineEdit()
         self.filter.setPlaceholderText(txt('Search mods…'))
         self.filter.setClearButtonEnabled(True)
@@ -206,16 +212,31 @@ class MainWindow(QMainWindow):
         root = Path(config.read_data().get('last_folder') or Path.home())
         self.folder.setText(str(root))
         self.files.clear()
+        entries = []
         try:
-            entries = [(f.stat(),f) for f in root.iterdir()
-                       if f.suffix.lower()=='.pmp' and f.is_file()]
+            files = list(root.iterdir())
         except OSError:
-            entries = []
-        key = (lambda e: -e[0].st_mtime,lambda e: e[1].stem.casefold(),lambda e: -e[0].st_size)[self.order.currentIndex()]
-        for stat,f in sorted(entries,key=key):
-            item = QListWidgetItem(f.stem)
+            files = []
+        for f in files:
+            suffix = f.suffix.lower()
+            if suffix not in ('.pmp', '.zip'):
+                continue
+            try:
+                if not f.is_file():
+                    continue
+                stat = f.stat()
+                members = indexed_members(f, stat.st_mtime_ns, stat.st_size) if suffix == '.zip' else [None]
+            except (OSError, BadZipFile, ValueError, NotImplementedError, EOFError):
+                continue
+            for member in members:
+                title = f'{member}   ·   {f.name}' if member else (f.name if suffix == '.zip' else f.stem)
+                entries.append((stat, f, member, title))
+        key = (lambda e: -e[0].st_mtime,lambda e: e[3].casefold(),lambda e: -e[0].st_size)[self.order.currentIndex()]
+        for stat,f,member,title in sorted(entries,key=key):
+            item = QListWidgetItem(title)
             item.setData(Qt.UserRole,str(f))
-            item.setToolTip(f"{f.name}   ·   {stat.st_size / 1048576:.1f} {txt('MB')}   ·   {time.strftime('%d/%m/%Y',time.localtime(stat.st_mtime))}")
+            item.setData(Qt.UserRole + 1, member)
+            item.setToolTip(f"{title}   ·   {stat.st_size / 1048576:.1f} {txt('MB')}   ·   {time.strftime('%d/%m/%Y',time.localtime(stat.st_mtime))}")
             self.files.addItem(item)
         self.filter_files(self.filter.text())
 
@@ -227,12 +248,15 @@ class MainWindow(QMainWindow):
             if not item.isHidden(): found.append(i)
         self.files.setCurrentRow(found[0] if found else -1)
         self.open_item.setEnabled(bool(found))
-        self.counter.setText(txt('{n} PMP files', n=len(found)) if found else txt('No PMP files found. Use “Open a mod” for ZIP files.'))
+        self.counter.setText(txt('Mods found: {n}', n=len(found)) if found else txt('No mods found in PMP or ZIP files.'))
 
     def open_selected(self):
         item = self.files.currentItem()
         if item and not item.isHidden() and not self.busy:
-            self.load_mod(item.data(Qt.UserRole))
+            self.open_library_item(item)
+
+    def open_library_item(self, item):
+        self.load_mod(item.data(Qt.UserRole), item.data(Qt.UserRole + 1))
 
     def show_home(self):
         self.list_files()
@@ -267,13 +291,32 @@ class MainWindow(QMainWindow):
         if kept: self.show_error(txt('These packs could not be moved to the trash, so they are still there: {items_list}', items_list=', '.join(str(g) for g in kept)))
     def open_project(self, f): self.run_job(lambda d: project.Project.open_project(f, d), lambda p: self.show_outfit(p, 'Click the problem spot, then choose the sentence that describes it.' if p.exports else None), 'Reopening your outfit', can_cancel=True)
     def choose_mod(self):
-        f, _ = QFileDialog.getOpenFileName(self, txt('Choose a mod'), config.read_data().get('last_folder', str(Path.home())), txt('Penumbra mods (*.pmp *.zip)'))
+        f, _ = QFileDialog.getOpenFileName(self, txt('Choose a mod'), config.read_data().get('last_folder', str(Path.home())), txt('Penumbra mods (*.pmp *.zip *.PMP *.ZIP)'))
         if f: self.load_mod(f)
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls() and self.pages.currentWidget() in (self.p_home, self.p_choices): e.acceptProposedAction()
     def dropEvent(self, e): self.load_mod(e.mimeData().urls()[0].toLocalFile())
-    def load_mod(self, f):
-        config.write_data(last_folder=str(Path(f).parent)); self.run_job(lambda d: read_pack(f), self.show_choices, 'Reading the mod')
+    def load_mod(self, f, member=None):
+        if self.busy or not f:
+            return
+        path = Path(f)
+        config.write_data(last_folder=str(path.parent))
+        if path.suffix.lower() == '.zip' and member is None:
+            try:
+                members = archive_entries(path)
+            except (OSError, BadZipFile, ValueError, NotImplementedError, EOFError) as exc:
+                self.show_error(txt('Cannot read this ZIP archive.'), str(exc))
+                return
+            if not members:
+                self.show_error(txt('This file is not a Penumbra pack (.pmp).'))
+                return
+            if len(members) > 1:
+                member, accepted = QInputDialog.getItem(self, path.name, txt('Choose a PMP in this ZIP'), members, 0, False)
+                if not accepted:
+                    return
+            else:
+                member = members[0]
+        self.run_job(lambda d: read_pack(f, member), self.show_choices, 'Reading the mod')
 
     # ----- choosing the variants
     def _build_choices(self, w):
@@ -304,7 +347,7 @@ class MainWindow(QMainWindow):
     def show_choices(self, p):
         self.pack = p; self.t_choices.setText(p.title); empty(self.g_choices); self.combos = {}; self.l_notice.setText('\n'.join(p.notice))
         if len(p.inside) > 1:       # a .zip with one pack per body
-            z = QComboBox(); [z.addItem(Path(n).stem, n) for n in p.inside]; z.setCurrentIndex(p.inside.index(p.internal)); z.setMinimumWidth(360); l = label('Version of the mod', folded=False); l.setMinimumWidth(130); self.g_choices.addLayout(row(l, z, None)); self.c_inside = z
+            z = QComboBox(); [z.addItem(n, n) for n in p.inside]; z.setCurrentIndex(p.inside.index(p.internal)); z.setMinimumWidth(360); l = label('Version of the mod', folded=False); l.setMinimumWidth(130); self.g_choices.addLayout(row(l, z, None)); self.c_inside = z
             z.activated.connect(lambda i: p.inside[i] != self.pack.internal and self.run_job(lambda d: read_pack(p.pack_path, p.inside[i]), self.show_choices, 'Reading the mod', lambda m, d: (z.setCurrentIndex(p.inside.index(p.internal)), self.show_error(m, d))))
         for pl in PLACES + JEWELS:
             if pl not in p.options: continue
@@ -554,8 +597,12 @@ class MainWindow(QMainWindow):
             self.pan.addWidget(label('I circled the doubtful spots. Click a line to look closer. If nothing bothers you, ignore it.', 's'))
             for i, x in enumerate(d):
                 b = make_button(x.sentence(n), lambda i=i: self.view_from(i)); b.setCheckable(True); b.setChecked(i == self.active); b.setStyleSheet('text-align:left'); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.pan.addWidget(b)
-                if i == self.active: self.pan.addWidget(make_button('Fix this spot', lambda x=x: self.fix_spot(x), True))
+                if i == self.active:
+                    self.pan.addWidget(make_button('Fix this spot', lambda x=x: self.fix_spot(x), True))
+                    self.pan.addWidget(make_button('False positive', lambda x=x: self.change_alert(x)))
         else: self.pan.addWidget(label('I found nothing wrong in the resting pose. Still, have a look from the front and the back.', 's'))
+        if any(key[0] == self.shape_name() for key in self.p.dismissed):
+            self.pan.addWidget(make_button('Restore hidden alerts for this shape', self.change_alert))
         self._shape_list()
         self.pan.addWidget(make_button('Something is wrong', lambda: self.l_info.setText(txt('Click the problem spot in the “Your outfit” picture.')))); self.pan.addWidget(label('Click: pick a spot. Drag: rotate. Wheel: zoom. Drag with the right button: move the view.', 's')); self.pan.addWidget(row_widget(make_button('Prepare a report…', self.report_problem)))
     def _shape_list(self):
@@ -572,10 +619,24 @@ class MainWindow(QMainWindow):
         self.active = -1 if self.active == i else i
         if self.active >= 0: x = self.problem_list[i]; self.cam.centre = x.point.copy(); self.cam.cam_height = float(np.clip(x.reach * 5, .25, .6)); N = geo.normals_of(self.X[x.component], self.p.T.component(x.component).T, self.p.T.component(x.component).fabric.w)[x.vertex]; self.cam.yaw = float(np.degrees(np.arctan2(-N[0], N[2]))); self.cam.pitch = 0.; self.v1.update()
         self.draw(); self.mode(keep=True)
-    def fix_spot(self, x): self.sel = (x.component, x.vertex); self.v2.point = x.point; self.guide_fix(x.problem_kind, x.other)
+    def change_alert(self, problem=None):
+        if self.busy:
+            return
+        shape = self.shape_name()
+        try:
+            self.p.set_dismissed(shape, problem)
+        except OSError as error:
+            self.show_error(txt('Could not save the alert settings.'), str(error))
+            return
+        self.problem_list = self.p.known(shape) or []
+        self.active = -1
+        self.clear_selection()
+        self.l_info.setText(txt('Alert hidden for this shape in this project.' if problem else 'Alerts restored for this shape.'))
+
+    def fix_spot(self, x): self.sel = (x.component, x.vertex); self.v2.point = x.point; self.guide_fix(x.problem_kind, x.other, x)
 
     # ----- guided fix: three pictures, pick the best one
-    def guide_fix(self, problem_kind, other=None):
+    def guide_fix(self, problem_kind, other=None, alert=None):
         if not self.sel: self.l_info.setText(txt('First click the problem spot in the “Your outfit” picture.')); return
         id, v = self.sel; T, X, f, part_names = self.p.T, self.X, self.shape_name(), self.p.part_names
         if problem_kind == 'layer':
@@ -585,6 +646,10 @@ class MainWindow(QMainWindow):
             b = QMessageBox(QMessageBox.Question, txt('Which garment goes in front?'), txt('Which garment should be in front of the other?'), parent=self); b1 = b.addButton(part_names[id], QMessageBox.AcceptRole); b2 = b.addButton(part_names[other], QMessageBox.AcceptRole); b3 = b.addButton(txt('Change nothing'), QMessageBox.RejectRole); b.exec()
             if b.clickedButton() not in (b1, b2): return
             if b.clickedButton() is b2: x = self.X[other]; v = int(np.linalg.norm(x - P, axis=1).argmin()); id, other = other, id
+        if alert is None:
+            alert = next((x for x in self.problem_list
+                          if x.problem_kind == problem_kind and x.component == id and x.other == other
+                          and (x.vertex == v or x.mark[v] > .5)), None)
         E = tools.attempts(T, X, problem_kind, id, v, other)
         def calc(d):
             r = []
@@ -593,12 +658,22 @@ class MainWindow(QMainWindow):
                 for o in ops: Y = tools.apply_edit(T, f, Y, o)
                 r.append((n, ops, Y))
             return r
-        self.run_job(calc, lambda r: self.compare(r, id, v), 'Preparing several versions', can_cancel=True)
-    def compare(self, r, id, v):
+        self.run_job(calc, lambda r: self.compare(r, id, v, alert), 'Preparing several versions', can_cancel=True)
+    def compare(self, r, id, v, alert=None):
         self.go_to(self.p_outfit); D = QDialog(self); D.setWindowTitle(txt('Which one is best?')); P = np.array(self.X[id][v]); cam = self.cam.duplicate(); cam.centre = P; cam.cam_height = float(np.clip(cam.cam_height, .28, .5)); loin = renderer.Camera((0, .40, 0), .95, self.cam.yaw); D.setLayout(column(label('Which one is best?', 'q'), margin=16, gap=12)); l = QHBoxLayout(); D.choice = None; D.button_list = []; w = min(300, (self.screen().availableGeometry().width() - 160) // (len(r) + 1)) if self.screen() else 280
         for n, ops, X in [(txt('Now'), None, self.X)] + r:
             o = self.render_items(X)[0]; im = QLabel(); im.setPixmap(QPixmap.fromImage(renderer.Studio.shared().image(o, cam, w, w, background_render))); i2 = QLabel(); i2.setPixmap(QPixmap.fromImage(renderer.Studio.shared().image(o, loin, w, int(w * 1.05), background_render))); c = QFrame(); c.setObjectName('c'); t = label(f'<b>{n}</b>'); t.setAlignment(Qt.AlignCenter); b = make_button('Keep' if ops is None else 'Choose', lambda ops=ops: (setattr(D, 'choice', ops), D.accept()), ops is not None); D.button_list.append(b); c.setLayout(column(t, im, i2, b, margin=8)); l.addWidget(c)
-        D.layout().addLayout(l); D.layout().addLayout(row(label('None of them works? Keep the current version: advanced mode lets you go further.', 's'), make_button('None', D.reject))); self.dialog = D; D.exec()
+        D.layout().addLayout(l)
+        actions = row(label('None of them works? Keep the current version: advanced mode lets you go further.', 's'))
+        if alert is not None:
+            actions.addWidget(make_button('False positive', lambda: D.done(2),
+                                          help_text='Hide this alert for this shape in this project.'))
+        actions.addWidget(make_button('None', D.reject))
+        D.layout().addLayout(actions)
+        self.dialog = D
+        if D.exec() == 2 and alert is not None:
+            self.change_alert(alert)
+            return
         if D.choice: self.do_edit(*D.choice)
         else: self.mode(keep=True)
     def do_edit(self, *ops):

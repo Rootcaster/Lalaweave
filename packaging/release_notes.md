@@ -1,4 +1,11 @@
-# Lalaweave 1.0.0-beta.1
+# Lalaweave 1.0.0-beta.2
+
+## Nouveautés de la bêta 2
+
+- **Bibliothèque** — Chaque PMP d’un ZIP apparaît séparément dans les résultats de recherche. À l’ouverture d’un ZIP contenant plusieurs PMP, tu peux choisir celui à utiliser sans extraire les fichiers.
+- **Diagnostic** — Le bouton « Faux positif » masque une alerte sans modifier la tenue. Le projet conserve ce choix pour la forme affichée. Tu peux rétablir les alertes masquées depuis le diagnostic.
+
+## Installation et compatibilité
 
 **Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
 

@@ -1,6 +1,8 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.1
+# Lalaweave 1.0.0-beta.2
+
+Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst Fehlalarme für die aktuelle Form ausblenden und in der Diagnose wieder einblenden. Deine Auswahl wird im Projekt gespeichert.
 
 **Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.**
 

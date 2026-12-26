@@ -37,4 +37,13 @@ class ComparisonTest(unittest.TestCase):
         self.assertFalse(w.busy)
         self.assertFalse(w.wait_timer.isActive())
         self.assertEqual(w.pages.currentWidget(),w.p_outfit)
+        alert = object()
+        def dismiss(dialog):
+            button = next(b for b in dialog.findChildren(ui.QPushButton) if b.text() == ui.txt('False positive'))
+            button.click()
+            return dialog.result()
+        with patch.object(ui.QDialog,'exec',dismiss), patch.object(w,'change_alert') as hide, patch.object(w,'do_edit') as edit:
+            w.compare([], 'top', 0, alert)
+            hide.assert_called_once_with(alert)
+            edit.assert_not_called()
         w.close()

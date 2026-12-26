@@ -10,6 +10,19 @@ NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', n
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
 
+def pmp_members(z):
+    return [n for n in z.namelist() if norm(n).endswith('.pmp')
+            and '__macosx' not in norm(n).split('/') and not norm(n).split('/')[-1].startswith('._')]
+
+
+def archive_entries(path):
+    """Inspect only the directory, leaving packed models on disk until selected."""
+    with ZipFile(path) as z:
+        if any(norm(n) == 'meta.json' for n in z.namelist()):
+            return [None]
+        return pmp_members(z)
+
+
 def carriers(g):
     """Objects of the group that carry files: options, or containers of a combining group."""
     return g.get('Containers') if g.get('Type') == 'Combining' and g.get('Containers') else g.get('Options') or []
@@ -49,7 +62,7 @@ class Pack:
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
         z = ZipFile(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
-            pm = [n for n in z.namelist() if n.lower().endswith('.pmp')]
+            pm = pmp_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))
             self.inside = pm; preference = ('rue', 'yab', 'tre', 'bibo'); n = min(pm, key=lambda n: next((i for i, m in enumerate(preference) if m in Path(n).name.lower() and 'lava' not in n.lower()), 9)) if member is None else member; self.internal = n

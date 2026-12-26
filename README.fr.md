@@ -1,6 +1,8 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.1
+# Lalaweave 1.0.0-beta.2
+
+La bibliothèque affiche chaque PMP des archives ZIP séparément. Tu peux aussi masquer un faux positif pour la forme affichée et rétablir les alertes depuis le diagnostic. Ce choix est enregistré dans le projet.
 
 **Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
 

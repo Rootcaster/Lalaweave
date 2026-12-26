@@ -1,6 +1,8 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.1
+# Lalaweave 1.0.0-beta.2
+
+The library lists each PMP inside ZIP archives separately. You can dismiss a false positive for the current shape and restore hidden alerts in Diagnostics. Your choice is saved with the project.
 
 **Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.**
 

@@ -14,7 +14,7 @@ class Project:
     def __init__(self, pack_path, choice=None, shape_list=SHAPES, say=lambda x: None, member=None):
         self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); self.shape_list = tuple(shape_list); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
-        self.T = Outfit(self.pack, self.choice, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam = {}; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
+        self.T = Outfit(self.pack, self.choice, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam = {}; self.dismissed = set(); self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
 
     # ----- conversion
     def _reshape(self, shape_name, first):
@@ -113,10 +113,31 @@ class Project:
         if k not in self.exam:
             self.exam[k] = checks.analyse(self.T, f, self.state(f))
             for q in [q for q in self.exam if abs(q[1] - self.pos) > 12]: del self.exam[q]
-        return self.exam[k]
+        return self.known(f), self.exam[k][1]
+
+    @staticmethod
+    def alert_key(shape, problem):
+        # The analyser reports one aggregate per kind and part (or pair of parts).
+        return (shape, problem.problem_kind, problem.component, problem.other)
+
+    def set_dismissed(self, shape, problem=None):
+        previous = self.dismissed
+        if problem is None:
+            self.dismissed = {key for key in previous if key[0] != shape}
+        else:
+            self.dismissed = previous | {self.alert_key(shape, problem)}
+        try:
+            self.save_project()
+        except OSError:
+            self.dismissed = previous
+            raise
+
     def known(self, shape_name):
         """Problems of a shape if they were already computed for the current state, otherwise None."""
-        r = self.exam.get((shape_name, self.pos)); return r and r[0]
+        r = self.exam.get((shape_name, self.pos))
+        if r is None:
+            return None
+        return [x for x in r[0] if self.alert_key(shape_name, x) not in self.dismissed]
 
     # ----- saving: the pack path and the list of edits are enough to redo everything
     def save_project(self, file_path=None):
@@ -125,7 +146,7 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = Path(file_path) if file_path else config.PROJECTS / f'{b}.json'; n = 2
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        d = dict(version=config.VERSION, title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        d = dict(version=config.VERSION, dismissed=list(self.dismissed), title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         t = self.file_path.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8'); t.replace(self.file_path); return self.file_path
 
     @classmethod
@@ -133,6 +154,7 @@ class Project:
         d = json.loads(Path(file_path).read_text(encoding='utf-8'))
         if not Path(d['source']).exists(): raise FileNotFoundError(txt('The original pack was moved or deleted: {file_path}', file_path=d['source']))
         s = c(d['source'], _same_variants(d), d['shape_list'], say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path)
+        s.dismissed = {tuple(key) for key in d.get("dismissed", [])}
         s.part_names.update({k: v for k, v in d['part_names'].items() if k in s.part_names}); return s
 
     # ----- export
