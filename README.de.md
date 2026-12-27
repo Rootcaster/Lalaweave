@@ -52,17 +52,7 @@ Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners i
 
 ## Welchen Körper für das Oberteil wählen
 
-Viele Mods bieten dasselbe Oberteil für mehrere Körper und Größen an. Der beste ist von Outfit zu Outfit verschieden, eine feste Regel gibt es nicht. **Lass Lalaweave vergleichen:**
-
-1. Kreuze nur die FluxHD2-Brustformen an, die du benutzt. Dann geht der Vergleich schneller.
-2. Klicke auf dem zweiten Bildschirm auf **Besten Körper finden**. Lalaweave wandelt dein Outfit von bis zu vier Varianten desselben Oberteils um, Korrekturen inbegriffen, und öffnet dann das Ergebnis mit den wenigsten Fehlern.
-3. Mach wie gewohnt weiter. Wenn du eine andere Variante bevorzugst, wähle sie selbst und klicke auf **Umwandeln**.
-
-Das dauert einige Minuten und lässt sich abbrechen. Der Knopf erscheint nur, wenn der Mod mehrere Körper oder Größen in einem Paket anbietet.
-
-**Keine Zeit zum Vergleichen?** Behalte die empfohlene Auswahl. Sie ist für die meisten Outfits ein guter Start.
-
-Der Vergleich betrachtet das Outfit in Ruhepose.
+Behalte das empfohlene Oberteil oder wähle eine andere Variante. Wähle die gewünschten FluxHD2-Formen und klicke auf **Umwandeln**.
 
 ## Einen Fehler korrigieren
 

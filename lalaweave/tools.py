@@ -6,6 +6,18 @@ from .outfit import _procrustes, as_one_block
 AREAS = [('Chest', .60), ('Waist', .51), ('Hips', .40), ('Knees', .19), ('Hem', .04)]
 # key: (displayed name, when to use it)
 TOOLS = {
+    'axis_scale': ('Scale by axis', 'Adjust width, height and depth independently.'),
+    'twist': ('Twist', 'Twist the lower part around its vertical axis while keeping the top fixed.'),
+    'lean': ('Side shift', 'Move the lower edge sideways without moving the upper edge.'),
+    'flare': ('Flare', 'Widen the lower part gradually. Negative values narrow it.'),
+    'cinch': ('Cinch', 'Tighten the middle while preserving the top and bottom edges.'),
+    'hem': ('Adjust hem', 'Raise or lower the bottom edge. Upward travel is limited to avoid folding.'),
+    'train': ('Train', 'Lengthen the back while keeping the front in place. Negative values shorten it.'),
+    'inflate': ('Offset surface', 'Move along the fabric normals. A negative distance pulls the fabric inward.'),
+    'relax': ('Soften folds', 'Soften uneven geometry, including folds in the original fabric.'),
+    'flatten': ('Flatten locally', 'Flatten a bump against the plane tangent to the selected point.'),
+    'pinch': ('Pinch', 'Pull nearby vertices towards the selected point. Negative values spread them out.'),
+
     'move_part': ('Move', 'The part is in the wrong place. Its shape does not change.'),
     'resize_part': ('Resize', 'The whole part is too small or too large, including its height.'),
     'turn': ('Rotate', 'The part is tilted or faces the wrong way.'),
@@ -20,6 +32,71 @@ TOOLS = {
     'original_shape': ('Keep original shape', 'A jewel or buckle is distorted.'),
     'hide_skin': ('Hide the skin below', 'Skin pokes out during movement. Not for see-through fabric.'),
 }
+
+
+GROUPS = {
+    'Transform': ('move_part','turn','resize_part','axis_scale','twist','lean'),
+    'Tailoring': ('widen','lengthen','flare','cinch','hem','train','hang'),
+    'Sculpt': ('brush','inflate','relax','flatten','pinch','smooth_out'),
+    'Fit and layers': ('push_off','on_top','softness','original_shape','hide_skin'),
+}
+
+# Numeric ranges, initial values and units shared by the editor and history.
+SCULPT = {
+    'twist': (-60,60,10,'°',1), 'lean': (-50,50,5,'mm',.5),
+    'flare': (-40,60,12,'%',1), 'cinch': (-35,35,8,'%',1),
+    'hem': (-50,50,5,'mm',.5), 'train': (-80,80,12,'mm',.5),
+    'inflate': (-8,8,1,'mm',.1), 'relax': (0,100,30,'%',1),
+    'flatten': (0,100,40,'%',1), 'pinch': (-60,60,10,'%',1),
+}
+POINT_TOOLS = {"flatten", "pinch"}
+
+
+def sculpt(p, x, op):
+    """Coordinates in metres. Positive Y goes up, positive Z faces forward."""
+    tool, amount = op['tool'], op['amount']
+    centre = (x.min(0) + x.max(0)) * .5
+    rel = x - centre
+    if tool == 'axis_scale':
+        return x + rel * (np.asarray(amount) / 100)
+    if tool in POINT_TOOLS:
+        index = op['centre'][1]
+        offset = x - x[index]
+        if tool == 'pinch':
+            return x - offset * (amount / 100)
+        normal = geo.normals_of(x, p.T, p.fabric.w)[index]
+        return x - (offset @ normal)[:,None] * normal * (amount / 100)
+    f = p.fabric
+    if tool == 'relax':
+        positions = f.average(x)
+        return x + (f.smooth_out(positions, 4) - positions)[f.w] * (amount / 100)
+    if tool == 'inflate':
+        normals = geo.normals_of(x, p.T, f.w)
+        return x + geo.unit(f.smooth_out(f.average(normals), 2))[f.w] * (amount / 1000)
+    height = np.ptp(x[:,1])
+    if height < 1e-7:
+        return x
+    down = (x[:,1].max() - x[:,1]) / height
+    ramp = down**2 * (3 - 2*down)
+    result = x.copy()
+    if tool == 'twist':
+        theta = np.radians(amount) * ramp
+        a,b = np.cos(theta),np.sin(theta)
+        result[:,0] = centre[0] + a*rel[:,0] - b*rel[:,2]
+        result[:,2] = centre[2] + a*rel[:,2] + b*rel[:,0]
+    elif tool == 'lean':
+        result[:,0] += ramp * amount / 1000
+    elif tool in ('flare','cinch'):
+        profile = ramp if tool == 'flare' else -np.sin(np.pi*down)**2
+        result[:,[0,2]] += rel[:,[0,2]] * (profile * amount / 100)[:,None]
+    elif tool == 'hem':
+        edge = np.clip((down-.65)/.35,0,1)
+        # Limit upward travel so that neighbouring rows do not flip.
+        result[:,1] += edge**2 * (3-2*edge) * min(amount/1000, height*.22)
+    elif tool == 'train':
+        back = (x[:,2].max()-x[:,2])/max(np.ptp(x[:,2]),1e-7)
+        result[:,1] -= ramp * back * max(amount/1000, -height*.64)
+    return result
 
 
 def local_weight(T, X, op, p):
@@ -104,7 +181,9 @@ def apply_edit(T, shape_name, X, op):
     if o == 'hide_skin': return X
     if o == 'brush':
         x = X[ids[0]].copy(); x[np.asarray(op['where_at'], int)] += np.asarray(op['vec']).reshape(-1, 3); X[ids[0]] = x; return X
-    if o == 'softness':
+    if o in SCULPT or o == 'axis_scale':
+        for p in P: X[p.id] = sculpt(p, before[p.id], op)
+    elif o == 'softness':
         n = T.adjust(shape_name, op['amount'], op.get('margin', 1.), {p.id: X[p.id] for p in T.part_list if p.id not in ids}); [X.__setitem__(i, n[i]) for i in ids]
     elif o == 'push_off': X = clear_skin(T, shape_name, X, ids, op['amount'] / 1000, {i: local_weight(T, before, op, T.component(i)) for i in ids})
     elif o == 'on_top': X = _put_on_top(T, shape_name, X, op)
@@ -163,27 +242,11 @@ def _put_on_top(T, shape_name, X, op):
     return X
 
 
-# ---------- guided fix: one simple sentence -> three attempts
-PROBLEMS = [('skin', 'Skin shows through'), ('layer', 'One garment clips through another'), ('fold', 'The fabric has a bump or a hole'), ('crumpled', 'It is crumpled'), ('tight', 'It is too tight'), ('loose', 'It is too loose'), ('clings', 'It sinks in instead of hanging straight'), ('sleeve', 'The glove or sleeve is in the wrong place'), ('jewel', 'A jewel or buckle is distorted'), ('ground', 'It touches the ground or is too long')]
-
-
-def attempts(T, X, problem_kind, id, vertex, other=None):
-    """Three versions to compare, from lightest to strongest: [(label, edits)]."""
-    p = T.component(id); c = [id, int(vertex)]; y = X[id][vertex][1]; z = int(np.argmin([abs(y - h) for _, h in AREAS])); three_versions = tuple(map(txt, ('Light', 'Medium', 'Strong'))); loc = dict(centre=c, reach=.09); arms = p.G[:, [1, 2, 7, 8]].sum(1).mean() > .6
-    f = lambda l: [(n, [dict(o, ids=o.get('ids', [id])) for o in (v if isinstance(v, list) else [v])]) for n, v in zip(three_versions, l)]
-    if problem_kind == 'skin': return f([dict(tool='push_off', amount=v, **loc) for v in (1.2, 2.2, 3.8)])
-    if problem_kind == 'layer': return f([[dict(tool='on_top', other=other, amount=v, centre=c, reach=.14)] for v in (.8, 1.6, 3.)])
-    if problem_kind == 'fold': return [(txt('Softer'), [dict(tool='softness', ids=[id], amount=2.)]), (txt('Close to the body'), [dict(tool='softness', ids=[id], amount=.35)]), (txt('Smoothed'), [dict(tool='smooth_out', ids=[id], amount=150)])]
-    if problem_kind == 'crumpled': return f([dict(tool='smooth_out', amount=v, centre=c, reach=.12) for v in (15, 45, 120)])
-    if problem_kind in ('tight', 'loose'):
-        s = 1 if problem_kind == 'tight' else -1; o = {} if arms or np.ptp(X[id][:, 1]) < .18 else dict(region=z); return [(f'{s * v:+d} %', [dict(tool='widen', ids=[id], amount=s * v, **o)] + ([dict(tool='push_off', ids=[id], amount=.8)] if s < 0 else [])) for v in ((3, 6, 10) if not o else (5, 10, 16))]
-    if problem_kind == 'clings': return [(n, [dict(tool='hang', ids=[id], amount=v)]) for n, v in zip(three_versions, (40, 70, 100))]
-    if problem_kind == 'sleeve': return [(txt('Refitted'), [dict(tool='softness', ids=[id], amount=.35, margin=1.5)]), (txt('Slightly looser'), [dict(tool='widen', ids=[id], amount=5), dict(tool='push_off', ids=[id], amount=1.5)]), (txt('Much looser'), [dict(tool='widen', ids=[id], amount=12), dict(tool='push_off', ids=[id], amount=2.5)])]
-    if problem_kind == 'jewel': return [(txt(n), [dict(tool='original_shape', ids=[id], amount=v)]) for n, v in (('Smaller', .85), ('Normal size', 1.), ('Larger', 1.2))]
-    if problem_kind == 'ground': return [(f'{-v} %', [dict(tool='lengthen', ids=[id], amount=-v)]) for v in (4, 9, 16)]
-
-
 def describe(op, part_names):
     n = txt(TOOLS[op['tool']][0]); v = op.get('amount'); q = ', '.join(part_names.get(i, i) for i in op.get('ids', []))
+    if op['tool'] in SCULPT or op['tool'] == 'axis_scale':
+        unit = '%' if op['tool'] == 'axis_scale' else SCULPT[op['tool']][3]
+        values = ' / '.join(f'{value:g}' for value in v) if isinstance(v,list) else f'{v:g}'
+        return txt('{tool}: {part_list}', tool=n, part_list=q) + f' ({values} {unit})'
     d = '' if v is None or op['tool'] in ('softness', 'original_shape', 'smooth_out') else f' ({"/".join(f"{x:g}" for x in v) if isinstance(v, (list, tuple)) else f"{v:g}"}{" %" if op['tool'] in ('resize_part', 'widen', 'lengthen', 'hang') else "°" if op['tool'] == 'turn' else " mm"})'
     return txt('{tool}: {part_list}', tool=n, part_list=q) + d

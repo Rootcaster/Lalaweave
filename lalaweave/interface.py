@@ -7,7 +7,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 import numpy as np
 from PySide6.QtCore import QBuffer, QEvent, QFile, QLibraryInfo, QLocale, QObject, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPalette, QColor, QPixmap, QSurfaceFormat, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter, QStackedWidget, QTabWidget, QTextBrowser, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
 from . import help_text, config, bodies, geo, illustrations, language, tools, project, renderer, textures, toggles
 from .texts import TEXTS
 from .bodies import JEWELS, SHAPES, PLACES, menu_order
@@ -64,7 +64,7 @@ def empty(l):
 
 class MainWindow(QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle('Lalaweave'); self.resize(1320, 860); self.setAcceptDrops(True); self.jobs = []; self.p = None; self.busy = False; self.token = 0; self.tmp = None; self.sel = None; self.problem_list = []; self.active = -1; self.tool = None; self.hidden_items = set(); self.closing = False
+        super().__init__(); self.setWindowTitle('Lalaweave'); self.resize(1320, 860); self.setAcceptDrops(True); self.jobs = []; self.p = None; self.busy = False; self.token = 0; self.tmp = None; self.sel = None; self.tool = None; self.hidden_items = set(); self.closing = False
         self.pages = QStackedWidget(); self.setCentralWidget(self.pages); self.p_setup, self.p_home, self.p_choices, self.p_wait, self.p_outfit = [self._page(f) for f in (self._build_setup, self._build_home, self._build_choices, self._build_wait, self._build_outfit)]
         for k, f in ((QKeySequence.Undo, self.undo), (QKeySequence.Redo, self.redo)): QShortcut(k, self, f)
         self.show_home() if bodies.ready() else self.go_to(self.p_setup)
@@ -126,7 +126,7 @@ class MainWindow(QMainWindow):
     def cancel(self):
         self.b_cancel.setEnabled(False); self.l_det.setText(txt('Stopping…'))
         for t in self.jobs: t.cancelled = True
-    def set_busy(self, v): self.busy = v; self.c_shape.setEnabled(not v); self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.zones.setEnabled(not v); self.footer.setEnabled(not v)
+    def set_busy(self, v): self.busy = v; self.c_shape.setEnabled(not v); self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.options.setEnabled(not v); self.advanced.setEnabled(not v); self.footer.setEnabled(not v)
     def show_error(self, m, d=''):
         b = QMessageBox(QMessageBox.Warning, 'Lalaweave', m, parent=self)
         if d:
@@ -289,7 +289,7 @@ class MainWindow(QMainWindow):
             if self.p and self.p.file_path == f: self.p.exports = [e for e in self.p.exports if Path(e) not in gone]
         self.show_home()
         if kept: self.show_error(txt('These packs could not be moved to the trash, so they are still there: {items_list}', items_list=', '.join(str(g) for g in kept)))
-    def open_project(self, f): self.run_job(lambda d: project.Project.open_project(f, d), lambda p: self.show_outfit(p, 'Click the problem spot, then choose the sentence that describes it.' if p.exports else None), 'Reopening your outfit', can_cancel=True)
+    def open_project(self, f): self.run_job(lambda d: project.Project.open_project(f, d), self.show_outfit, 'Reopening your outfit', can_cancel=True)
     def choose_mod(self):
         f, _ = QFileDialog.getOpenFileName(self, txt('Choose a mod'), config.read_data().get('last_folder', str(Path.home())), txt('Penumbra mods (*.pmp *.zip *.PMP *.ZIP)'))
         if f: self.load_mod(f)
@@ -320,10 +320,10 @@ class MainWindow(QMainWindow):
 
     # ----- choosing the variants
     def _build_choices(self, w):
-        self.t_choices = label('', 't'); self.g_choices = QVBoxLayout(); self.l_notice = label('', 's'); self.b_best = make_button('Find the best body', self.find_best, help_text='Converts the outfit from several bodies and sizes of this mod, then opens the result with the fewest problems.'); self.c_shapes = {f: QCheckBox(f) for f in menu_order(SHAPES)}; [c.setChecked(True) for c in self.c_shapes.values()]; g = QScrollArea(); g.setWidgetResizable(True); g.setWidget(page(self.g_choices))
+        self.t_choices = label('', 't'); self.g_choices = QVBoxLayout(); self.l_notice = label('', 's'); self.c_shapes = {f: QCheckBox(f) for f in menu_order(SHAPES)}; [c.setChecked(True) for c in self.c_shapes.values()]; g = QScrollArea(); g.setWidgetResizable(True); g.setWidget(page(self.g_choices))
         options = page(column(label(txt('01    /    MOD PARTS'),'eyebrow'),
             label('The recommended choices are already made. You can simply click Convert.', 's'),g,
-            row(self.b_best,None),margin=22,gap=14))
+            margin=22,gap=14))
         options.setObjectName('card')
         self.g_choices.setSpacing(14)
         shapes = page(column(label(txt('02    /    BODY SHAPES'),'eyebrow'),
@@ -342,7 +342,6 @@ class MainWindow(QMainWindow):
     def check_shapes(self):
         enabled = any(check.isChecked() for check in self.c_shapes.values())
         self.convert_action.setEnabled(enabled)
-        self.b_best.setEnabled(enabled)
 
     def show_choices(self, p):
         self.pack = p; self.t_choices.setText(p.title); empty(self.g_choices); self.combos = {}; self.l_notice.setText('\n'.join(p.notice))
@@ -356,22 +355,13 @@ class MainWindow(QMainWindow):
             c.addItem(txt('Do not convert'), -1); c.setCurrentIndex(r); c.setMinimumWidth(360); self.combos[pl] = c; l = label(f'<b>{txt(NAMES[pl])}</b>', folded=False); l.setMinimumWidth(130); self.g_choices.addLayout(row(l, c, None)); G = p.garments(pl)
             if max(G) > 0:
                 mixed = len(set(G)) < len(G); h = label('These choices are different garments, some of them for several bodies. Take the garment you like, then the body.' if mixed else 'These choices are different garments, not different bodies. Take the one you like.', 's'); h.setContentsMargins(142, 0, 0, 6); self.g_choices.addWidget(h)
-        self.g_choices.addStretch(1); t = self.combos.get('top'); t and t.currentIndexChanged.connect(lambda _: self._top_changed()); self._can_compare(); self.go_to(self.p_choices)
+        self.g_choices.addStretch(1); t = self.combos.get('top'); t and t.currentIndexChanged.connect(lambda _: self._top_changed()); self.go_to(self.p_choices)
     def _top_changed(self):
         i = self.combos['top'].currentData()
         for pl in JEWELS:       # a jacket worn as a jewel goes with its top
             c = self.combos.get(pl)
             if c and i >= 0 and c.currentData() >= 0 and (j := self.pack.with_top(pl, i)) is not None: c.setCurrentIndex(c.findData(j))
-        self._can_compare()
-    def _can_compare(self):
-        i = self.combos['top'].currentData() if 'top' in self.combos else -1; self.b_best.setVisible(i >= 0 and len(self.pack.same_top(i)) > 1)
     def _chosen(self): return {k: c.currentData() for k, c in self.combos.items() if c.currentData() >= 0}, [f for f in SHAPES if self.c_shapes[f].isChecked()] or ['Middy']
-    def find_best(self):
-        ch, fo = self._chosen(); p = self.pack
-        def completed(r):
-            best, tried = r; name = lambda i: p.options['top'][i]['title']; self.show_outfit(best)
-            self.l_info.setText(txt('Best body: <b>{name}</b>. Fewest problems first: {names}.', name=escape(name(tried[0][1])), names=escape(', '.join(name(i) for _, i in tried))) + ' ' + self.l_info.text())
-        self.run_job(lambda d: project.best_top(p, ch, fo, d), completed, 'Comparing the bodies. This takes a few minutes.', can_cancel=True)
     def convert_all(self):
         ch, fo = self._chosen()
         if not ch: return self.show_error(txt('Keep at least one part of the outfit.'))
@@ -407,19 +397,15 @@ class MainWindow(QMainWindow):
         self.l_info = label('', 'ok'); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); self.c_shape = QComboBox(); self.l_shape = label('Shape shown', folded=False); self.c_shape.currentTextChanged.connect(lambda f: self.p and f and self.refresh())
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]
         self.pan = QVBoxLayout(); self.pan.setSpacing(10); self.panel = QScrollArea(); self.panel.setWidgetResizable(True); self.panel.setWidget(page(self.pan)); self.panel.setMinimumWidth(340); self.panel.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.b_undo, self.b_redo = make_button('Undo', self.undo), make_button('Redo', self.redo); self.b_adv = QPushButton(txt('Advanced mode')); self.b_adv.setCheckable(True); self.b_adv.clicked.connect(lambda: self.mode())
+        self.b_undo, self.b_redo = make_button('Undo', self.undo), make_button('Redo', self.redo)
         self.b_references = make_button('Colour codes', lambda: self.show_textures(False), help_text='One plain colour per part, to tell them apart.'); self.b_textures = make_button('Textures', lambda: self.show_textures(True), help_text='The real colours of the mod. The skin stays plain, and dyes are not shown.'); [b.setCheckable(True) for b in (self.b_references, self.b_textures)]
         self.compare_box = QCheckBox(txt('Compare'))
         self.compare_box.setChecked(True)
         self.compare_box.toggled.connect(self.v1.setVisible)
-        self.zones = QTabWidget()
-        self.diag = page(column(self.panel))
-        self.zones.addTab(self.diag, txt('Diagnostics'))
-        self.zones.currentChanged.connect(self.change_zone)
-        self.zones.setMinimumWidth(360)
-        self.zones.setMaximumWidth(660)
+        self.mod_toggle = make_button('Mod options')
+        self.mod_toggle.setCheckable(True)
         self.mod_filter = QLineEdit()
-        self.mod_filter.setPlaceholderText(txt('Search parts…'))
+        self.mod_filter.setPlaceholderText(txt('Search options…'))
         self.mod_filter.setClearButtonEnabled(True)
         self.mod_filter.textChanged.connect(self.filter_parts)
         self.mod_list = QVBoxLayout()
@@ -428,17 +414,31 @@ class MainWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setWidget(page(self.mod_list))
         self.mod_count = label('', 's')
-        options = page(column(self.mod_filter, row(self.mod_count,None,make_button(txt('Reset'),self.reset_parts)),
+        self.mod_reset = make_button('Reset', self.reset_parts)
+        self.mod_hint = label('', 's')
+        self.options = page(column(label("Mod options", "q"), self.mod_hint, self.mod_filter, row(self.mod_count,None,self.mod_reset),
             scroll,label(txt('Preview only. All options remain available in Penumbra.'), 's'),margin=12))
-        self.zones.addTab(options,txt('Visibility'))
-        self.b_adv.hide()
-        self.advanced = page(column())
-        self.zones.addTab(self.advanced,txt('Adjustments'))
+        self.options.setMinimumWidth(230)
+        self.options.setMaximumWidth(440)
+        self.mod_toggle.toggled.connect(self.options.setVisible)
+        self.head = column()
+        self.tool_actions = column()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(txt('Find a tool…'))
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.filter_tools)
+        self.advanced = page(column(page(self.head), self.search, self.panel, page(self.tool_actions), margin=8))
+        self.advanced.layout().setStretch(2, 1)
+        self.panel.setMinimumWidth(300)
+        self.pan.setContentsMargins(0, 0, 4, 0)
+        self.advanced.setMinimumWidth(360)
+        self.advanced.setMaximumWidth(660)
+        self.advanced.layout().insertWidget(0,label('Workshop','q'))
         self.project_name = label('', 'eyebrow', False)
         self.project_name.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Preferred)
-        self.footer = page(row(make_button(txt('‹  Library'), self.leave), self.b_undo, self.b_redo, self.project_name,
+        self.footer = page(row(make_button(txt('‹  Library'), self.leave), self.mod_toggle, self.b_undo, self.b_redo, self.project_name,
             self.l_shape,self.c_shape,make_button('Help',self.help_text),make_button(txt('Export PMP'),self.export_pack,True)))
-        self.footer.layout().setStretch(3,1)
+        self.footer.layout().setStretch(4,1)
         self.footer.layout().setContentsMargins(0,0,0,0)
         canvas = QSplitter(Qt.Horizontal)
         canvas.setChildrenCollapsible(False)
@@ -448,24 +448,15 @@ class MainWindow(QMainWindow):
             row(self.b_references,self.b_textures,None,make_button(txt('Recenter'),lambda: self.turn(0))), gap=10))
         split = QSplitter(Qt.Horizontal)
         split.setChildrenCollapsible(False)
+        split.addWidget(self.options)
         split.addWidget(stage)
-        split.addWidget(self.zones)
-        split.setStretchFactor(0,1)
-        split.setStretchFactor(1,0)
-        split.setSizes([845,430])
+        split.addWidget(self.advanced)
+        split.setStretchFactor(1,1)
+        split.setSizes([265,845,410])
+        self.editor_split = split
+        self.mod_toggle.setChecked(True)
         w.setLayout(column(self.footer, split, self.toolbar, self.l_info, margin=14,gap=10))
         w.layout().setStretch(1,1)
-
-    def change_zone(self,index):
-        if index == 1:
-            self.b_adv.setChecked(False)
-            self.v2.brush = False
-            self.tool = None
-            return
-        (self.advanced if index==2 else self.diag).layout().addWidget(self.panel)
-        self.panel.show()
-        self.b_adv.setChecked(index == 2)
-        self.mode()
 
     def filter_parts(self,term):
         shown = 0
@@ -493,7 +484,10 @@ class MainWindow(QMainWindow):
         empty(self.mod_list)
         self.group_widgets = []
         self.mod_filter.clear()
-        self.zones.setTabEnabled(1,bool(self.switches))
+        self.mod_toggle.setChecked(bool(self.switches) and self.width() >= 1250)
+        self.mod_hint.setText(txt('Check or uncheck the options built into this outfit.') if self.switches else txt('This outfit has no built-in switches.'))
+        self.mod_filter.setVisible(bool(self.switches))
+        self.mod_reset.setEnabled(bool(self.switches))
         present = {(p.place,name) for p in self.p.T.part_list for mesh in p.ms
                    for _,count,names in mesh.subs if count for name in names}
         for t in self.switches:
@@ -515,16 +509,17 @@ class MainWindow(QMainWindow):
         self.filter_parts('')
 
     def show_outfit(self, p, message=None):
-        self.p = p; self.sel = None; self.problem_list = []; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.switches, self.start_masks = toggles.read(p.pack, p.choice); self.active = -1; self.v2.point = None; self.v2.brush = None; self.c_shape.blockSignals(True); self.c_shape.clear(); self.c_shape.addItems(menu_order(p.shape_list)); self.c_shape.setVisible(len(p.shape_list) > 1); self.l_shape.setVisible(len(p.shape_list) > 1); self.c_shape.blockSignals(False); self.b_adv.setChecked(False); self.setWindowTitle('Lalaweave · ' + p.pack.title)
+        self.search.clear()
+        self.panel.verticalScrollBar().setValue(0)
+        self.p = p; self.sel = None; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.switches, self.start_masks = toggles.read(p.pack, p.choice); self.v2.point = None; self.v2.brush = None; self.c_shape.blockSignals(True); self.c_shape.clear(); self.c_shape.addItems(menu_order(p.shape_list)); self.c_shape.setVisible(len(p.shape_list) > 1); self.l_shape.setVisible(len(p.shape_list) > 1); self.c_shape.blockSignals(False); self.setWindowTitle('Lalaweave · ' + p.pack.title)
         self.project_name.setText(self.fontMetrics().elidedText(p.pack.title, Qt.ElideRight, 230))
         self.project_name.setToolTip(p.pack.title)
-        self.zones.blockSignals(True)
         self.build_visibility()
-        self.zones.setCurrentIndex(1 if self.switches else 0)
-        self.diag.layout().addWidget(self.panel)
         self.panel.show()
-        self.zones.blockSignals(False)
-        self.l_info.setText(txt(message) if message else ' '.join((txt('Conversion finished.'), *(p.auto or [txt('Some spots are doubtful: have a look at the list on the right.') if any(p.known(f) for f in p.shape_list) else txt('Nothing needed fixing.')]), txt('Compare the two pictures, then tell me if everything looks right.')))); self.turn(0); self.go_to(self.p_outfit); self.refresh(True); self.mode()
+        self.l_info.setText(txt('Choose a part in the picture or the list, then select a tool.'))
+        self.turn(0)
+        self.go_to(self.p_outfit)
+        self.refresh()
         try: p.save_project()
         except OSError as e: self.show_error(txt('The outfit could not be saved: {reason}', reason=e))
     def show_textures(self, on):
@@ -542,6 +537,8 @@ class MainWindow(QMainWindow):
     def shape_name(self): return self.c_shape.currentText() or self.p.shape_list[0]
     def turn(self, a): self.cam.yaw, self.cam.pitch, self.cam.cam_height = a, 0., .95; self.cam.centre = np.array([0, .40, 0]); self.v1.update(); self.v2.update()
     def leave(self):
+        if hasattr(self, "timer"): self.timer.stop()
+        self.tmp = self.tool = None
         self.save_project()
         self.sections.button(0).setChecked(True)
         self.library.setCurrentIndex(0)
@@ -550,134 +547,71 @@ class MainWindow(QMainWindow):
         try: self.p and self.p.save_project()
         except OSError: pass
 
-    def refresh(self, checks=True):
-        """Recompute the displayed state in the background, then run the automatic check again."""
+    def refresh(self):
+        """Replay the current edits without running the retired diagnostic panel."""
         p, f = self.p, self.shape_name(); self.token += 1; j = self.token
         def completed(r):
             if j != self.token or p is not self.p: return
-            self.X, self.problem_list = r; self.active = -1; self.tmp = None; self.draw(); self.mode(keep=True); self.save_project()
-        self.run_job(lambda d: (p.state(f), p.check(f)[0]), completed)
-    def render_items(self, X, source=False, mark=None, selected=None):
+            self.X = r
+            if self.sel and self.v2.point is not None:
+                self.v2.point = self.X[self.sel[0]][self.sel[1]]
+            self.tmp = None
+            self.draw()
+            self.mode(keep=True)
+            self.save_project()
+        self.run_job(lambda d: p.state(f), completed)
+    def render_items(self, X, source=False, selected=None):
         T = self.p.T; r = []; cl = []; c = T.src_view if source else T.target(self.shape_name())[0]
         for i, p in enumerate(T.part_list):
-            P = p.Y if source else X[p.id]; t = p.texture if self.textured else None; r.append(renderer.RenderItem(P, p.T[toggles.visible(p, self.switches, self.start_masks)] if self.switches else p.T, geo.normals_of(P, p.T, p.fabric.w), (.62, .62, .62) if self.textured else COLOURS[i % len(COLOURS)], None if mark is None else mark.get(p.id), 0. if p.id in self.hidden_items else 1., p.id == selected, p.double, p.UV if t else None, t)); cl.append(p.id)
+            P = p.Y if source else X[p.id]; t = p.texture if self.textured else None; r.append(renderer.RenderItem(P, p.T[toggles.visible(p, self.switches, self.start_masks)] if self.switches else p.T, geo.normals_of(P, p.T, p.fabric.w), (.62, .62, .62) if self.textured else COLOURS[i % len(COLOURS)], None, 0. if p.id in self.hidden_items else 1., p.id == selected, p.double, p.UV if t else None, t)); cl.append(p.id)
         r.append(renderer.RenderItem(c['P'], c['T'], geo.normals_of(c['P'], c['T'], geo.weld_vertices(c['P'])), SKIN)); return r, cl + ['skin']
     def draw(self):
         if not self.p: return
-        X = self.tmp or self.X; m = {self.problem_list[self.active].component: self.problem_list[self.active].mark} if 0 <= self.active < len(self.problem_list) and not self.tmp else None; self.v1.display(*self.render_items(X, True, selected=self.sel and self.sel[0])); self.v2.display(*self.render_items(X, mark=m, selected=self.sel and self.sel[0])); self.v2.circles = [(d.point, d.reach, i == self.active) for i, d in enumerate(self.problem_list[:8])] if not self.tmp else []
+        X = self.tmp or self.X
+        self.v1.display(*self.render_items(X, True, selected=self.sel and self.sel[0]))
+        self.v2.display(*self.render_items(X, selected=self.sel and self.sel[0]))
         self.b_undo.setEnabled(self.p.pos > 0); self.b_redo.setEnabled(self.p.pos < len(self.p.edits)); self.v2.update()
     def on_click(self, id, v, P):
         if self.busy: return
-        if self.zones.currentIndex()==1: self.zones.setCurrentIndex(0)
         if id == 'skin':         # on the skin: the nearest part is most likely the one the skin pokes through
             b = min(((np.linalg.norm(self.X[p.id] - P, axis=1).min(), p.id) for p in self.p.T.part_list if p.id not in self.hidden_items), default=None)
             if not b or b[0] > .03: return
             id = b[1]; v = int(np.linalg.norm(self.X[id] - P, axis=1).argmin())
+        self.tmp = None
         self.sel = (id, int(v)); self.v2.point = np.array(self.X[id][v]); self.draw(); self.mode(keep=True)
 
     # ----- side panel
     def mode(self, keep=False):
         if not keep: self.tool = None
-        self.v2.brush = self.tool == 'brush'; empty(self.pan)
+        if hasattr(self, 'timer'):
+            self.timer.stop()
+            self.timer.deleteLater()
+            del self.timer
+        self.v2.brush = self.tool == 'brush' and bool(self.sel)
+        empty(self.head)
+        empty(self.tool_actions)
+        self.search.hide()
+        self.catalog = []
+        empty(self.pan)
         if not self.p or not hasattr(self, 'X'): return
-        self.card = None; pos = self.panel.verticalScrollBar().value() if keep else 0; self._build_advanced() if self.b_adv.isChecked() else self._simple(); self.pan.addStretch(1); w = self.panel.widget()
+        self.card = None
+        self.panel_generation = generation = getattr(self, "panel_generation", 0) + 1
+        self._build_advanced()
+        self.pan.addStretch(1)
+        w = self.panel.widget()
+        card = self.card
         [x.setVisible(True) for x in w.findChildren(QWidget, options=Qt.FindDirectChildrenOnly) if not x.testAttribute(Qt.WA_WState_ExplicitShowHide)]       # visible right away, otherwise the first picture is squashed
         def relayout():
-            self.pan.invalidate(); self.pan.activate(); QApplication.sendPostedEvents(w, QEvent.LayoutRequest); w.updateGeometry(); QApplication.sendPostedEvents(self.panel, QEvent.LayoutRequest); b = self.panel.verticalScrollBar(); b.setValue(pos if self.card is None else self.card.y() - 12)
+            if generation != self.panel_generation: return
+            self.pan.invalidate()
+            self.pan.activate()
+            w.adjustSize()
+            self.panel.verticalScrollBar().setValue(0)
         relayout()
-        QTimer.singleShot(0, relayout)
-    def _simple(self):
-        n = self.p.part_names
-        if self.sel:
-            id = self.sel[0]; self.pan.addWidget(label(txt('Selected spot: {component}', component=n[id]), 'q')); self.pan.addWidget(label('What is wrong?', 's'))
-            for g, t in tools.PROBLEMS: self.pan.addWidget(make_button(t, lambda g=g: self.guide_fix(g)))
-            self.pan.addWidget(label('Or change its width directly:', 's')); self.pan.addLayout(row(make_button('Tighter', lambda: self.do_edit(dict(tool='widen', ids=[id], amount=-3.))), make_button('Looser', lambda: self.do_edit(dict(tool='widen', ids=[id], amount=3.))))); self.pan.addWidget(make_button('Pick another spot', self.clear_selection)); return
-        self.pan.addWidget(label('Check my outfit', 'q')); d = self.problem_list[:8]
-        if d:
-            self.pan.addWidget(label('I circled the doubtful spots. Click a line to look closer. If nothing bothers you, ignore it.', 's'))
-            for i, x in enumerate(d):
-                b = make_button(x.sentence(n), lambda i=i: self.view_from(i)); b.setCheckable(True); b.setChecked(i == self.active); b.setStyleSheet('text-align:left'); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); self.pan.addWidget(b)
-                if i == self.active:
-                    self.pan.addWidget(make_button('Fix this spot', lambda x=x: self.fix_spot(x), True))
-                    self.pan.addWidget(make_button('False positive', lambda x=x: self.change_alert(x)))
-        else: self.pan.addWidget(label('I found nothing wrong in the resting pose. Still, have a look from the front and the back.', 's'))
-        if any(key[0] == self.shape_name() for key in self.p.dismissed):
-            self.pan.addWidget(make_button('Restore hidden alerts for this shape', self.change_alert))
-        self._shape_list()
-        self.pan.addWidget(make_button('Something is wrong', lambda: self.l_info.setText(txt('Click the problem spot in the “Your outfit” picture.')))); self.pan.addWidget(label('Click: pick a spot. Drag: rotate. Wheel: zoom. Drag with the right button: move the view.', 's')); self.pan.addWidget(row_widget(make_button('Prepare a report…', self.report_problem)))
-    def _shape_list(self):
-        """One line per chest shape, so that a problem on a shape that is not displayed is not missed."""
-        p = self.p
-        if len(p.shape_list) < 2: return
-        self.pan.addWidget(label('Chest shapes', 'q')); known = {f: p.known(f) for f in menu_order(p.shape_list)}
-        for f, d in known.items():
-            if d is None: continue
-            b = make_button(f + ' · ' + (txt('nothing to report') if not d else txt('{n} doubtful spot' if len(d) < 2 else '{n} doubtful spots', n=len(d))), lambda f=f: self.c_shape.setCurrentText(f)); b.setCheckable(True); b.setChecked(f == self.shape_name()); b.setStyleSheet('text-align:left'); self.pan.addWidget(b)
-        if None in known.values(): self.pan.addWidget(make_button('Check the other shapes', lambda: self.busy or self.run_job(lambda d: [p.check(f) for f in p.shape_list], lambda r: self.mode(keep=True))))
-    def clear_selection(self): self.sel = None; self.v2.point = None; self.tmp = None; self.draw(); self.mode()
-    def view_from(self, i):
-        self.active = -1 if self.active == i else i
-        if self.active >= 0: x = self.problem_list[i]; self.cam.centre = x.point.copy(); self.cam.cam_height = float(np.clip(x.reach * 5, .25, .6)); N = geo.normals_of(self.X[x.component], self.p.T.component(x.component).T, self.p.T.component(x.component).fabric.w)[x.vertex]; self.cam.yaw = float(np.degrees(np.arctan2(-N[0], N[2]))); self.cam.pitch = 0.; self.v1.update()
-        self.draw(); self.mode(keep=True)
-    def change_alert(self, problem=None):
-        if self.busy:
-            return
-        shape = self.shape_name()
-        try:
-            self.p.set_dismissed(shape, problem)
-        except OSError as error:
-            self.show_error(txt('Could not save the alert settings.'), str(error))
-            return
-        self.problem_list = self.p.known(shape) or []
-        self.active = -1
-        self.clear_selection()
-        self.l_info.setText(txt('Alert hidden for this shape in this project.' if problem else 'Alerts restored for this shape.'))
-
-    def fix_spot(self, x): self.sel = (x.component, x.vertex); self.v2.point = x.point; self.guide_fix(x.problem_kind, x.other, x)
-
-    # ----- guided fix: three pictures, pick the best one
-    def guide_fix(self, problem_kind, other=None, alert=None):
-        if not self.sel: self.l_info.setText(txt('First click the problem spot in the “Your outfit” picture.')); return
-        id, v = self.sel; T, X, f, part_names = self.p.T, self.X, self.shape_name(), self.p.part_names
-        if problem_kind == 'layer':
-            P = X[id][v]; pr = sorted((float(np.linalg.norm(X[p.id] - P, axis=1).min()), p.id) for p in T.part_list if p.id != id); pr = [i for d, i in pr if d < .05]
-            if other is None: other = pr[0] if pr else None
-            if other is None: return self.show_error(txt('I cannot find another garment here. Click closer to where they cross.'))
-            b = QMessageBox(QMessageBox.Question, txt('Which garment goes in front?'), txt('Which garment should be in front of the other?'), parent=self); b1 = b.addButton(part_names[id], QMessageBox.AcceptRole); b2 = b.addButton(part_names[other], QMessageBox.AcceptRole); b3 = b.addButton(txt('Change nothing'), QMessageBox.RejectRole); b.exec()
-            if b.clickedButton() not in (b1, b2): return
-            if b.clickedButton() is b2: x = self.X[other]; v = int(np.linalg.norm(x - P, axis=1).argmin()); id, other = other, id
-        if alert is None:
-            alert = next((x for x in self.problem_list
-                          if x.problem_kind == problem_kind and x.component == id and x.other == other
-                          and (x.vertex == v or x.mark[v] > .5)), None)
-        E = tools.attempts(T, X, problem_kind, id, v, other)
-        def calc(d):
-            r = []
-            for i, (n, ops) in enumerate(E):
-                d(txt('Attempt {i} of {n}', i=i + 1, n=len(E))); Y = X
-                for o in ops: Y = tools.apply_edit(T, f, Y, o)
-                r.append((n, ops, Y))
-            return r
-        self.run_job(calc, lambda r: self.compare(r, id, v, alert), 'Preparing several versions', can_cancel=True)
-    def compare(self, r, id, v, alert=None):
-        self.go_to(self.p_outfit); D = QDialog(self); D.setWindowTitle(txt('Which one is best?')); P = np.array(self.X[id][v]); cam = self.cam.duplicate(); cam.centre = P; cam.cam_height = float(np.clip(cam.cam_height, .28, .5)); loin = renderer.Camera((0, .40, 0), .95, self.cam.yaw); D.setLayout(column(label('Which one is best?', 'q'), margin=16, gap=12)); l = QHBoxLayout(); D.choice = None; D.button_list = []; w = min(300, (self.screen().availableGeometry().width() - 160) // (len(r) + 1)) if self.screen() else 280
-        for n, ops, X in [(txt('Now'), None, self.X)] + r:
-            o = self.render_items(X)[0]; im = QLabel(); im.setPixmap(QPixmap.fromImage(renderer.Studio.shared().image(o, cam, w, w, background_render))); i2 = QLabel(); i2.setPixmap(QPixmap.fromImage(renderer.Studio.shared().image(o, loin, w, int(w * 1.05), background_render))); c = QFrame(); c.setObjectName('c'); t = label(f'<b>{n}</b>'); t.setAlignment(Qt.AlignCenter); b = make_button('Keep' if ops is None else 'Choose', lambda ops=ops: (setattr(D, 'choice', ops), D.accept()), ops is not None); D.button_list.append(b); c.setLayout(column(t, im, i2, b, margin=8)); l.addWidget(c)
-        D.layout().addLayout(l)
-        actions = row(label('None of them works? Keep the current version: advanced mode lets you go further.', 's'))
-        if alert is not None:
-            actions.addWidget(make_button('False positive', lambda: D.done(2),
-                                          help_text='Hide this alert for this shape in this project.'))
-        actions.addWidget(make_button('None', D.reject))
-        D.layout().addLayout(actions)
-        self.dialog = D
-        if D.exec() == 2 and alert is not None:
-            self.change_alert(alert)
-            return
-        if D.choice: self.do_edit(*D.choice)
-        else: self.mode(keep=True)
+        QTimer.singleShot(0, self.panel, relayout)
     def do_edit(self, *ops):
         if self.busy: return
+        if hasattr(self, "timer"): self.timer.stop()
         self.p.add_edit(*ops); self.l_info.setText(txt('Done: {edits}. Undo takes you back.', edits='; '.join(tools.describe(o, self.p.part_names) for o in ops))); self.tmp = None; self.refresh()
     def undo(self):
         if self.p and not self.busy and self.p.undo(): self.l_info.setText(txt('Last correction undone.')); self.refresh()
@@ -686,22 +620,119 @@ class MainWindow(QMainWindow):
 
     # ----- advanced mode
     def _build_advanced(self):
-        n = self.p.part_names; T = self.p.T; self.pan.addWidget(label('Parts', 'q')); g = QGridLayout(); self.pan.addLayout(g)
-        for i, p in enumerate(T.part_list):
-            v = QCheckBox(); v.setChecked(p.id not in self.hidden_items); v.setToolTip(txt('Show this part')); v.setAccessibleName(txt('Show {component}', component=n[p.id])); v.toggled.connect(lambda on, id=p.id: ((self.hidden_items.discard if on else self.hidden_items.add)(id), self.draw())); pm = QPixmap(16, 16); pm.fill(QColor.fromRgbF(*COLOURS[i % len(COLOURS)])); b = make_button(n[p.id], lambda id=p.id: self.choose_part(id)); b.setIcon(QIcon(self.thumbnail(p, i))); b.setIconSize(QSize(38, 38)); b.setCheckable(True); b.setChecked(bool(self.sel and self.sel[0] == p.id)); b.setStyleSheet('text-align:left'); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); g.addWidget(v, i, 0); g.addWidget(b, i, 1); g.setColumnStretch(1, 1)
-        if self.sel: self.pan.addWidget(make_button(txt('Rename “{component}”', component=n[self.sel[0]]), lambda: self.relabel(self.sel[0])))
-        self.pan.addWidget(label('Tools', 'q'))
-        if not self.sel: self.pan.addWidget(label('First choose a part in the list above, or click it in the picture.', 's')); 
-        g = QGridLayout(); self.pan.addLayout(g)
-        for i, (o, (t, a)) in enumerate(tools.TOOLS.items()): b = make_button(t, lambda o=o: self.pick_tool(o), help_text=a); b.setCheckable(True); b.setChecked(o == self.tool); b.setEnabled(bool(self.sel)); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); b.setStyleSheet('padding:8px 4px'); g.addWidget(b, i // 2, i % 2)
-        if self.tool and self.sel: self._settings()
-        if self.p.pos:
-            self.pan.addWidget(label('Corrections made', 'q')); self.pan.addWidget(label('<br>'.join(f'{i}. {tools.describe(o, n)}' + (txt(' (automatic)') if o.get('auto') else '') for i, o in enumerate(self.p.edits[:self.p.pos], 1)), 's'))
+        n = self.p.part_names
+        T = self.p.T
+        if not self.sel:
+            self.head.addWidget(label('Choose a part', 'q'))
+            self.head.addWidget(label('Click the outfit or select a part below.', 's'))
+            g = QGridLayout()
+            self.pan.addLayout(g)
+            for i, p in enumerate(T.part_list):
+                v = QCheckBox(); v.setChecked(p.id not in self.hidden_items); v.setToolTip(txt('Show this part')); v.setAccessibleName(txt('Show {component}', component=n[p.id])); v.toggled.connect(lambda on, id=p.id: ((self.hidden_items.discard if on else self.hidden_items.add)(id), self.draw())); pm = QPixmap(16, 16); pm.fill(QColor.fromRgbF(*COLOURS[i % len(COLOURS)])); b = make_button(n[p.id], lambda id=p.id: self.choose_part(id)); b.setIcon(QIcon(self.thumbnail(p, i))); b.setIconSize(QSize(38, 38)); b.setCheckable(True); b.setChecked(bool(self.sel and self.sel[0] == p.id)); b.setStyleSheet('text-align:left'); b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed); g.addWidget(v, i, 0); g.addWidget(b, i, 1); g.setColumnStretch(1, 1)
+            self.tool_actions.addLayout(row(make_button('Show all', self.show_all), self.history_button()))
+            return
+
+        parts = QComboBox()
+        parts.setAccessibleName(txt('Parts'))
+        parts.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        parts.setIconSize(QSize(28,28))
+        for i, part in enumerate(T.part_list):
+            parts.addItem(QIcon(self.thumbnail(part,i)), n[part.id], part.id)
+            if part.id == self.sel[0]:
+                parts.setCurrentIndex(i)
+        parts.activated.connect(lambda i: self.choose_part(parts.itemData(i)))
+        self.head.addLayout(row(parts, make_button('Parts', self.list_parts)))
+        self.head.addLayout(row(make_button('Isolate part', self.isolate),
+                                make_button('Show all', self.show_all),
+                                make_button('Rename', lambda: self.relabel(self.sel[0]))))
+        if self.tool:
+            self.head.addWidget(make_button('‹ All tools', lambda: self.pick_tool(None), help_text='Discard preview'))
+            self._settings()
+            return
+
+        self.search.show()
+        for group, keys in tools.GROUPS.items():
+            title = label(group, 'eyebrow')
+            title.setContentsMargins(2, 6, 0, 0)
+            grid = QGridLayout()
+            grid.setSpacing(5)
+            grid.setColumnStretch(0,1)
+            grid.setColumnStretch(1,1)
+            self.pan.addWidget(title)
+            self.pan.addLayout(grid)
+            buttons = []
+            for key in keys:
+                name, hint = tools.TOOLS[key]
+                button = make_button(name, lambda key=key: self.pick_tool(key), help_text=hint)
+                button.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+                button.setObjectName('catalogTool')
+                buttons.append(button)
+            self.catalog.append((title,grid,buttons))
+        self.no_tools = label('No matching tools.', 's')
+        self.pan.addWidget(self.no_tools)
+        self.filter_tools(self.search.text())
+        self.tool_actions.addWidget(self.history_button())
+
+    def filter_tools(self, query):
+        if not getattr(self, 'catalog', None): return
+        import unicodedata
+        def normalized(text):
+            return unicodedata.normalize('NFKD', text.casefold()).encode('ascii','ignore')
+        term = normalized(query.strip())
+        total = 0
+        for title, grid, buttons in self.catalog:
+            count = 0
+            for button in buttons:
+                grid.removeWidget(button)
+                match = term in normalized(title.text() + ' ' + button.text())
+                if match:
+                    grid.addWidget(button, count//2, count%2)
+                    count += 1
+                button.setVisible(match)
+            title.setVisible(bool(count))
+            total += count
+        self.no_tools.setVisible(not total)
+        self.panel.verticalScrollBar().setValue(0)
+
+    def list_parts(self):
+        self.sel = self.tmp = self.v2.point = None
+        self.search.clear()
+        self.draw()
+        self.mode()
+
+    def history_button(self):
+        button = make_button(txt('Corrections made') + f' ({self.p.pos})', self.history)
+        button.setEnabled(bool(self.p.pos))
+        return button
+
+    def history(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle(txt('Corrections made'))
+        items = QListWidget()
+        for i, op in enumerate(self.p.edits[:self.p.pos], 1):
+            suffix = txt(' (automatic)') if op.get('auto') else ''
+            items.addItem(f'{i}. {tools.describe(op, self.p.part_names)}{suffix}')
+        dialog.setLayout(column(items,make_button('Close',dialog.accept),margin=12))
+        dialog.resize(480,380)
+        dialog.exec()
+
+    def isolate(self):
+        self.tmp = None
+        self.hidden_items = {p.id for p in self.p.T.part_list if p.id != self.sel[0]}
+        self.draw()
+        self.mode(keep=True)
+
+    def show_all(self):
+        self.tmp = None
+        self.hidden_items.clear()
+        self.draw()
+        self.mode(keep=True)
+
     def thumbnail(self, p, i):
         k = (self.p, p.id); self._thumb_cache = getattr(self, '_thumb_cache', {}); self._thumb_cache = {a: b for a, b in self._thumb_cache.items() if a[0] is self.p}
         if k not in self._thumb_cache: c = (p.Y.min(0) + p.Y.max(0)) / 2; h = max(np.ptp(p.Y[:, 1]), np.ptp(p.Y[:, 0])) * 1.1; self._thumb_cache[k] = QPixmap.fromImage(renderer.Studio.shared().image([renderer.RenderItem(p.Y, p.T, p.N, COLOURS[i % len(COLOURS)], double=p.double)], renderer.Camera(c, h, 25), 76, 76, (1, 1, 1)))
         return self._thumb_cache[k]
-    def choose_part(self, id): X = self.X[id]; self.sel = (id, int(np.linalg.norm(X - np.median(X, 0) - [0, 0, .1], axis=1).argmin())); self.v2.point = None; self.tmp = None; self.draw(); self.mode(keep=True)
+    def choose_part(self, id): self.hidden_items.discard(id); X = self.X[id]; self.sel = (id, int(np.linalg.norm(X - np.median(X, 0) - [0, 0, .1], axis=1).argmin())); self.v2.point = None; self.tmp = None; self.draw(); self.mode(keep=True)
     def relabel(self, id):
         t, ok = QInputDialog.getText(self, txt('Rename'), txt('Name of the part:'), text=self.p.part_names[id])
         if ok and t.strip(): self.p.part_names[id] = t.strip()[:40]; self.save_project(); self.mode(keep=True)
@@ -733,7 +764,17 @@ class MainWindow(QMainWindow):
             l.addWidget(label(title))
             l.addLayout(row(q, b))
         self.timer = QTimer(self); self.timer.setSingleShot(True); self.timer.timeout.connect(self.preview); local_weight = False
-        if o == 'move_part': [slider(n, k, -60, 60, 0, 'mm', .5) for n, k in (('Left or right', 0), ('Down or up', 1), ('Back or front', 2))]; local_weight = True
+        if o in tools.POINT_TOOLS and self.v2.point is None:
+            l.addWidget(label('Click the fabric in the 3D view to set the centre.', 's'))
+            return
+        if o in tools.SCULPT:
+            slider('Strength', 'v', *tools.SCULPT[o])
+            local_weight = True
+        elif o == 'axis_scale':
+            for axis, title in enumerate(('Width', 'Height', 'Depth')):
+                slider(title, axis, -50, 60, 0, '%')
+            local_weight = True
+        elif o == 'move_part': [slider(n, k, -60, 60, 0, 'mm', .5) for n, k in (('Left or right', 0), ('Down or up', 1), ('Back or front', 2))]; local_weight = True
         elif o == 'turn': [slider(n, k, -45, 45, 0, '°') for n, k in (('Tilt forward or back', 0), ('Turn around itself', 1), ('Tilt sideways', 2))]
         elif o == 'resize_part': slider('Size', 'v', -40, 40, 0, '%')
         elif o == 'widen': z = QComboBox(); z.addItem(txt('Whole part'), None); [z.addItem(txt(n), i) for i, (n, _) in enumerate(tools.AREAS)]; z.currentIndexChanged.connect(lambda *_: self.timer.start(100)); self.inputs['region'] = z; l.addLayout(row(label('Area', folded=False), z)); slider('Width', 'v', -30, 30, 0, '%'); local_weight = True
@@ -749,27 +790,31 @@ class MainWindow(QMainWindow):
             self.inputs['other'] = z; z.currentIndexChanged.connect(lambda *_: self.timer.start(100)); l.addWidget(label(txt('“{component}” goes in front of:', component=self.p.part_names[id]))); l.addWidget(z); slider('Gap between the two', 'v', .3, 8, 1, 'mm', .1); local_weight = True
         elif o == 'brush':
             q = QDoubleSpinBox(); q.setRange(.5, 15); q.setValue(4); q.setSuffix(' cm'); self.inputs['r'] = q; m = QCheckBox(txt('Do the same on the other side')); self.inputs['mirror'] = m; l.addLayout(row(label('Brush size', folded=False), q)); l.addWidget(m); l.addWidget(label('Press on the fabric in “Your outfit” and drag. Turn to the side view to pull forward or back.', 's')); return
-        elif o == 'hide_skin': l.addWidget(label('Skin closely covered by this part is removed from the pack. If the fabric is see-through, you would see a hole.')); l.addWidget(make_button('Apply', lambda: self.do_edit(dict(tool='hide_skin', ids=[id])), True)); return
-        if local_weight: k = QCheckBox(txt('Only around the clicked point')); k.setEnabled(self.v2.point is not None); k.toggled.connect(lambda *_: self.timer.start(100)); self.inputs['local_weight'] = k; r = QDoubleSpinBox(); r.setRange(2, 40); r.setValue(9); r.setSuffix(' cm'); r.valueChanged.connect(lambda *_: self.timer.start(350)); self.inputs['reach'] = r; l.addWidget(k); l.addLayout(row(label('Radius', folded=False), r))
-        l.addLayout(row(make_button('Preview', self.preview), make_button('Apply', lambda: self.do_edit(self.edit()), True)))
+        elif o == 'hide_skin': l.addWidget(label('Skin closely covered by this part is removed from the pack. If the fabric is see-through, you would see a hole.')); self.tool_actions.addWidget(make_button('Apply', lambda: self.do_edit(dict(tool='hide_skin', ids=[id])), True)); return
+        if local_weight: k = QCheckBox(txt('Only around the clicked point')); k.setChecked(o in tools.POINT_TOOLS); k.setEnabled(self.v2.point is not None and o not in tools.POINT_TOOLS); k.toggled.connect(lambda *_: self.timer.start(100)); self.inputs['local_weight'] = k; r = QDoubleSpinBox(); r.setRange(2, 40); r.setValue(9); r.setSuffix(' cm'); r.valueChanged.connect(lambda *_: self.timer.start(350)); self.inputs['reach'] = r; l.addWidget(k); l.addLayout(row(label('Radius', folded=False), r))
+        self.tool_actions.addLayout(row(make_button('Preview', self.preview), make_button('Apply', lambda: self.do_edit(self.edit()), True)))
     def _drawing(self, o):
         self._drawing_cache = getattr(self, '_drawing_cache', {})
         if o not in self._drawing_cache: self._drawing_cache[o] = illustrations.drawing(o)
         return self._drawing_cache[o]
     def edit(self):
-        o = self.tool; c = self.inputs; g = dict(tool=o, ids=[self.sel[0]]); g['amount'] = [c[k].value() for k in range(3)] if o in ('move_part', 'turn') else c['v'].value()
+        o = self.tool; c = self.inputs; g = dict(tool=o, ids=[self.sel[0]]); g['amount'] = [c[k].value() for k in range(3)] if o in ('move_part', 'turn', 'axis_scale') else c['v'].value()
         if o == 'original_shape': g['amount'] /= 100; g['dimension'] = c['dimension'].value() / 100
         if 'region' in c and c['region'].currentData() is not None: g['region'] = c['region'].currentData()
         if 'other' in c: g['other'] = c['other'].currentData()
         if 'local_weight' in c and c['local_weight'].isChecked(): g['centre'] = list(self.sel); g['reach'] = c['reach'].value() / 100
         return g
     def preview(self):
+        if self.pages.currentWidget() is not self.p_outfit: return
         if self.busy: self.timer.start(300); return
         if not self.tool or not self.sel: return
         g = self.edit(); T, f, X = self.p.T, self.shape_name(), self.X; o = self.tool
+        card = self.card
         def completed(Y):
-            if self.tool == o: self.tmp = Y; self.draw(); self.l_info.setText(txt('Preview. Click Apply to keep this change.'))
-        self.toolbar.setVisible(True); t = Job(lambda d: tools.apply_edit(T, f, X, g)); self.busy = True; self.jobs.append(t)
+            if self.card is card and self.tool == o: self.tmp = Y; self.draw(); self.l_info.setText(txt('Preview. Click Apply to keep this change.'))
+        self.set_busy(True)
+        t = Job(lambda d: tools.apply_edit(T, f, X, g))
+        self.jobs.append(t)
         t.completed.connect(lambda r: self._finished(t) or completed(r)); t.failed.connect(lambda m, d: self._finished(t) or self.show_error(m, d)); self._guard = getattr(self, '_guard', [])[-6:] + [t]; t.start()
     def drag_fabric(self, grabbing, dep, is_last):
         if self.busy or 'r' not in self.inputs: return
@@ -791,15 +836,6 @@ class MainWindow(QMainWindow):
         config.write_data(outputs=str(Path(f).parent)); p = self.p
         def completed(r): p.save_project(); self.go_to(self.p_outfit); b = QMessageBox(QMessageBox.Information, txt('Pack created'), txt('<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest shape as in FluxHD2.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.', pack=Path(r).name), parent=self); d = b.addButton(txt('Open the folder'), QMessageBox.ActionRole); b.addButton(txt('Close'), QMessageBox.AcceptRole); self.dialog = b; b.exec(); b.clickedButton() is d and QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(r).parent)))
         self.run_job(lambda d: p.export_pack(f), completed, 'Creating the pack')
-    def report_problem(self):
-        f, _ = QFileDialog.getSaveFileName(self, txt('Save the report'), str(Path.home() / txt('Lalaweave report.zip')), txt('Archive (*.zip)'))
-        if f: self.save_report(f); self.l_info.setText(txt('Report saved. It contains pictures and measurements, not the mod files. You can send it yourself to whoever you like.'))
-    def save_report(self, f):
-        p = self.p; d = dict(program='Lalaweave ' + config.VERSION, outfit=p.pack.title, variants={k: p.pack.options[k][i]['title'] for k, i in p.choice.items()}, bodies={k: n for k, n, _ in p.T.recognised}, shape_list=p.shape_list, setting=p.setting, corrections=[tools.describe(o, p.part_names) for o in p.edits[:p.pos]], problem_list=[dict(sentence=x.sentence(p.part_names), measure=round(x.amount, 2), spot=[round(float(v), 3) for v in x.point]) for x in self.problem_list], chosen_spot=self.sel and [p.part_names[self.sel[0]], [round(float(v), 3) for v in self.X[self.sel[0]][self.sel[1]]]], part_list=[dict(title=p.part_names[q.id], points=len(q.Y)) for q in p.T.part_list])
-        with ZipFile(f, 'w', ZIP_DEFLATED) as z:
-            z.writestr('measures.json', json.dumps(d, ensure_ascii=False, indent=2))
-            for n, src, k in (('original', True, 1.93), ('result', False, 1.)):
-                for m, a in (('front', 0), ('back', 180), ('side', 90)): b = QBuffer(); b.open(QBuffer.WriteOnly); renderer.Studio.shared().image(self.render_items(self.X, src)[0], renderer.Camera((0, .4 * k, 0), .95 * k, a), 700, 1000).save(b, 'PNG'); z.writestr(f'{n}_{m}.png', bytes(b.data()))
     def about(self):
         dialog = QDialog(self)
         dialog.setWindowTitle(txt('About') + ' · Lalaweave')
@@ -820,12 +856,15 @@ class MainWindow(QMainWindow):
         dialog.exec()
 
     def help_text(self):
-        D = QDialog(self); D.setWindowTitle(txt('Help')); D.resize(820, 720); t = QTextBrowser(); t.setOpenLinks(False); t.setHtml(txt('<h2>Lalaweave</h2><p>Visibility filters and resets preview options. Diagnostics shows areas to check. Adjustments contains advanced tools. Uncheck Compare to enlarge the result.</p>')+help_text.guide())
+        D = QDialog(self); D.setWindowTitle(txt('Help')); D.resize(820, 720); t = QTextBrowser(); t.setOpenLinks(False); t.setHtml(help_text.guide())
         def url(u):
             k, v = u.toString().split(':', 1); D.accept()
             if self.pages.currentWidget() is not self.p_outfit: return self.show_error(txt('Open an outfit first to use this tool.'))
-            if k == 'trouble': self.zones.setCurrentIndex(0); self.b_adv.setChecked(False); self.mode(); self.guide_fix(v)
-            else: self.zones.setCurrentIndex(2); self.b_adv.setChecked(True); self.mode(); self.tool = v; self.mode(keep=True); self.sel or self.l_info.setText(txt('First choose a part, or click it in the picture.'))
+            if k != 'tool' or v not in tools.TOOLS: return
+            self.tmp = None
+            self.tool = v
+            self.draw()
+            self.mode(keep=True)
         t.anchorClicked.connect(url); D.setLayout(column(t, row(None, make_button('Close', D.accept, True)), margin=14)); self.dialog = D; D.exec()
 
 

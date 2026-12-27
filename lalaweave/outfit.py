@@ -9,6 +9,9 @@ SKIN = re.compile(r'b0001_', re.I)
 KEYWORDS = [('panty|pantie|thong|brief|undies|underwear', 'Panties'), ('noxskirt|garter', 'Garter belt'), ('skirt|jupe', 'Skirt'), ('dress|robe|gown', 'Dress'), ('vest|jacket|coat', 'Jacket'), ('corset', 'Corset'), ('cape|cloak', 'Cape'), ('bra(?!c)', 'Bra'), ('pants|trouser|jean', 'Trousers'), ('short', 'Shorts'), ('stock|sock|tights|hose|leg(?!s)', 'Stockings'), ('boot', 'Boots'), ('heel|shoe', 'Shoes'), ('glove|glv', 'Gloves'), ('sleeve', 'Sleeves'), ('belt', 'Belt'), ('strap|harness', 'Straps'), ('armor|metal|plate', 'Armour'), ('chain|jewel|pierc|ring|gem|gold', 'Jewellery'), ('fur|feather', 'Fur'), ('lace', 'Lace'), ('choker|collar', 'Choker'), ('shirt|top_top|tunic', 'Top'), ('bottom', 'Lower body')]
 DEFAULT_NAMES = dict(top='Top', dwn='Lower body', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring')
 
+ORDER = 12, .006, .03       # last ordering of the layers: rounds, longest push (a longer one would inflate a whole jacket for a few points), size of the zones where two pieces lie in the same order
+WORTH = 2e-5       # a push has to mend at least this much fabric (m2)
+
 
 class Part:
     def __init__(self, id, place, mat, mesh_list):
@@ -20,12 +23,13 @@ class Part:
         e = self.Y[self.T]; self.area = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) / 2; self.title = txt(self._guess_name())
 
     def on_torso(self): return float((self.G[:, 0] > .5).mean())
+    def garment(self): return self.place not in JEWELS or np.ptp(self.Y[:, 1]) > .15 and self.on_torso() > .2       # some mods put a jacket on the earrings or the bracelets
     def _guess_name(self):
         b = self.mat.split('/')[-1].lower().removesuffix('.mtrl'); q = re.sub(r'^mt_c\d+[eba]\d+_', '', b); rest_of_name = re.sub(r'^(top|dwn|glv|sho|ear|nek|wrs|ril|rir)_?', '', q)
         for m, n in KEYWORDS:
             if re.search(m, rest_of_name): return n
         h = np.ptp(self.Y[:, 1]); small = self.area[(self.extent < .10)[self.fabric.lab[self.fabric.w[self.T[:, 0]]]]].sum() > .5 * self.area.sum()
-        if self.place in JEWELS and h > .15 and self.on_torso() > .2: return 'Jacket' if (self.G[:, 1:3].max(1) > .7).mean() > .1 else 'Top'
+        if self.place in JEWELS and self.garment(): return 'Jacket' if (self.G[:, 1:3].max(1) > .7).mean() > .1 else 'Top'
         if small and self.place not in JEWELS: return 'Small details'
         if self.place == 'top' and self.Y[:, 1].min() < .72 and h > .5: return 'Dress'
         if self.place == 'dwn':
@@ -90,11 +94,24 @@ class Outfit:
         """Pairs of neighbouring layers in the original: which point is in front of which other part."""
         n = 0; T = []; lab = []; m = 0
         for p in self.part_list: T.append(p.T + n); n += len(p.Y); lab.append(p.fabric.lab[p.fabric.w] + m); m += p.fabric.lab.max() + 1
-        self.T = np.concatenate(T); self.lab = np.concatenate(lab); self.pid = np.repeat(np.arange(len(self.part_list)), [len(p.Y) for p in self.part_list]); S = geo.Surface(self.Y, self.T, None, .020); self.St = S; ls = self.lab[S.I[:, 0]]; N = np.concatenate([p.N for p in self.part_list])
+        self.T = np.concatenate(T); self.lab = np.concatenate(lab); self.pid = np.repeat(np.arange(len(self.part_list)), [len(p.Y) for p in self.part_list]); S = geo.Surface(self.Y, self.T, None, .020); self.St = S; ls = self.lab[S.I[:, 0]]; N = np.concatenate([p.N for p in self.part_list]); apart = _never_together(self.part_list); ps = self.pid[S.I[:, 0]]
         e, d, j = S.signed_distance(self.Y, lambda a, b: self.lab[a] != ls[b]); ok = (j >= 0) & (d > 2e-4) & (np.abs(e) > .55 * d); i = np.flatnonzero(ok); j = j[ok]
         # "outwards" direction: normal of the source body, otherwise normal of the fabric
         k, _ = self.Ssrc.g.closest(self.Y[i]); b = np.where((k >= 0)[:, None], self.Ssrc.N[np.maximum(k, 0)], N[i]); direction = np.sign(e[i]); ext = direction * (S.N[j] * b).sum(1) > 0
         self.co = dict(i=i, I=S.I[j], B=S.B[j], direction=direction, ext=ext, e=np.abs(e[i]), pj=self.pid[S.I[j][:, 0]])
+        def pairs(S, i, j, e):
+            k, _ = self.Ssrc.g.closest(self.Y[i]); b = np.where((k >= 0)[:, None], self.Ssrc.N[np.maximum(k, 0)], N[i]); side = np.sign(e); return dict(i=i, I=S.I[j], B=S.B[j], direction=side, ext=side * (S.N[j] * b).sum(1) > 0, e=np.abs(e), pj=self.pid[S.I[j][:, 0]])
+        near = self.co
+        if apart.any(): e, d, j = S.signed_distance(self.Y, lambda a, b: (self.lab[a] != ls[b]) & ~apart[self.pid[a], ps[b]]); ok = (j >= 0) & (d > 2e-4) & (np.abs(e) > .55 * d); i = np.flatnonzero(ok); j = j[ok]; near = pairs(S, i, j, e[i])       # two copies of one jacket are not two layers
+        # the next layer after the closest one: a belt lies on a shirt, and a jacket covers both
+        first = np.full(len(self.Y), -1); first[i] = ls[j]; fabric = np.array([p.garment() for p in self.part_list])[self.pid]; q = np.flatnonzero((first >= 0) & fabric); i2 = j2 = np.zeros(0, int); e2 = np.zeros(0)       # jewels: tens of thousands of points and nothing to gain
+        if len(q):
+            e, d, j = S.signed_distance(self.Y[q], lambda a, b: (self.lab[q[a]] != ls[b]) & (first[q[a]] != ls[b]) & fabric[S.I[b, 0]] & ~apart[self.pid[q[a]], ps[b]]); ok = (j >= 0) & (d > 2e-4) & (np.abs(e) > .55 * d); i2, j2, e2 = q[ok], j[ok], e[ok]
+        more = [pairs(S, i2, j2, e2)]; q = np.flatnonzero((first < 0) & fabric & (self.d < .08))       # an open coat hangs far from the shirt, but a breast can reach it
+        if len(q):
+            far = geo.Surface(self.Y, self.T, None, .05); lf, pf = self.lab[far.I[:, 0]], self.pid[far.I[:, 0]]; e, d, j = far.signed_distance(self.Y[q], lambda a, b: (self.lab[q[a]] != lf[b]) & fabric[far.I[b, 0]] & ~apart[self.pid[q[a]], pf[b]]); ok = (j >= 0) & (np.abs(e) > .55 * d); more.append(pairs(far, q[ok], j[ok], e[ok]))
+        keep = fabric[near['i']] & fabric[near['I'][:, 0]]; self.both = {k: np.concatenate([near[k][keep], *(m[k] for m in more)]) for k in near}
+        r, _ = self._gaps(self.Y); k = r > .5 * self.both['e']; self.both = {n: v[k] for n, v in self.both.items()}       # around sharp edges and large triangles, this measure already gets the original wrong: such a pair says nothing
 
         # seams: edges of two parts lying at the same place in the original (top and bottom of one dress)
         w = geo.weld_vertices(self.Y, 4e-4); g = w.max() + 1; lo = np.full(g, 9999); hi = np.full(g, -1); np.minimum.at(lo, w, self.pid); np.maximum.at(hi, w, self.pid); self.seams = np.flatnonzero((lo < hi)[w]); self.racg = np.unique(w[self.seams], return_inverse=True)[1].ravel()
@@ -124,6 +141,50 @@ class Outfit:
                 r['Y'][foot] = bodies.pose_foot(Y0, self.pose, q); r['X'][foot] = bodies.pose_foot(bodies.read_skin((bodies.DATA / 'target/sho.mdl').read_bytes(), 'fluxhd_female'), self.pose, r['X'][foot], lala=True)
             self.placeholders[shape_name] = bodies.Field(r)
         return self.placeholders[shape_name]
+
+    def _gaps(self, X):
+        """For each pair in self.both: how far the point is on its own side of the other fabric (negative: it went through), and the normal of that fabric."""
+        co = self.both; F = X[co['I']]; n = geo.unit(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0])); n *= np.sign((n * self.St_n(X, co)).sum(1))[:, None]; return ((X[co['i']] - np.einsum('nk,nkc->nc', co['B'], F)) * n).sum(1) * co['direction'], n
+    def _crossed(self, X): r, _ = self._gaps(X); return (r < -.0005) & (r > -.02) & (self.both['e'] > .0004)
+
+    def _outward(self, X, S, movable, scale):
+        """Removing the spikes smoothed each fabric on its own: some layers may have crossed again. Each one is pushed away from the body until it lies in front of the one below, from the innermost to the outermost.
+        Nothing ever moves inwards, both faces of a fabric move together and every push comes down in a gentle slope: this cannot crumple a fabric, nor bring the skin out."""
+        co = self.both; r, n = self._gaps(X); k, _ = S.g.closest(X); out = np.where((k >= 0)[:, None], S.N[np.maximum(k, 0)], np.concatenate([p.N for p in self.part_list]))
+        for p in self.part_list: q = self.tr[p.id]; out[q] = geo.unit(p.fabric.smooth_out(p.fabric.average(out[q]), 20))[p.fabric.w]
+        cos = np.abs((n * out[co['i']]).sum(1)); facing = cos > .5       # edges and folds seen from the side say nothing about what is in front
+        # which one is in front: settled zone by zone, a lapel covers a strap that lies on the rest of the same jacket. Otherwise two pieces fitted into each other would push one another without end
+        a, b = self.lab[co['i']], self.lab[co['I'][:, 0]]; side = np.where(co['ext'] == (a < b), 1, -1); zone = np.unique(np.c_[np.minimum(a, b), np.maximum(a, b), np.floor(self.Y[co['i']] / ORDER[2])], axis=0, return_inverse=True)[1].ravel(); vote = np.bincount(zone, side * facing)
+        edge = np.concatenate([p.fabric.edge[p.fabric.w] for p in self.part_list]); edge = np.maximum(edge[co['i']], edge[co['I']].max(1)); gap = np.clip(.5 * co['e'] * scale[co['i']], .0002, np.clip(edge ** 2 / .3, .0008, .006));       # large triangles cut across the round of a breast: they need more room
+        use = facing & (r > -.012) & (co['e'] > .0004) & (side * vote[zone] > 0); i, I, B, ext, need = co['i'][use], co['I'][use], co['B'][use], co['ext'][use], ((gap - r) / np.maximum(cos, .5))[use]
+        if not (need > 0).any(): return X
+        h = np.zeros(len(X)); at = {p.id: p.fabric.average(X[self.tr[p.id]]) for p in self.part_list}
+        for _ in range(ORDER[0]):
+            old = h.copy(); v = need + (B * h[I]).sum(1); m = ext & (v > 0); np.maximum.at(h, i[m], v[m]); v = need + h[i]; m = ~ext & (v > (B * h[I]).sum(1)) & (v > 0)
+            for c in range(3): np.maximum.at(h, I[m][:, c], v[m])
+            h = np.where(movable, np.minimum(h, ORDER[1]), 0)
+            for p in self.part_list:
+                q = self.tr[p.id]
+                if not h[q].any(): continue
+                f = p.fabric; H = np.zeros(f.n); np.maximum.at(H, f.w, h[q]); H = np.maximum(H, H[other_face(p)]); top = np.zeros(len(p.rigid)); np.maximum.at(top, f.lab, H); h[q] = f.slope(np.where(p.rigid[f.lab], top[f.lab], H), at[p.id])[f.w]
+            if len(self.seams): top = np.zeros(self.racg.max() + 1); np.maximum.at(top, self.racg, h[self.seams]); h[self.seams] = np.where(movable[self.seams], top[self.racg], 0)
+            if np.abs(h - old).max() < 2e-5: break
+        Z = X.copy()
+        for p in self.part_list:
+            q = self.tr[p.id]; f = p.fabric
+            if h[q].any(): H = f.average(h[q]); Z[q] += as_one_block(p, np.maximum(f.smooth_out(H, 6), .8 * H)[:, None] * f.average(out[q]))[f.w]
+        return self._worth(X, Z)
+
+    def _worth(self, X, Z):
+        """Of the push from X to Z, keep only the zones that put more fabric back in order than they upset. Elsewhere it would swell a claw or lift a tie over its collar, for nothing."""
+        co = self.both; moved = np.linalg.norm(Z - X, axis=1) > 2e-5; w = np.concatenate([p.fabric.w + n for p, n in zip(self.part_list, np.cumsum([0] + [p.fabric.n for p in self.part_list]))])
+        # zones: points that moved, joined by the fabric, by the seams and by the layers that push each other
+        links = [self.T[:, [0, 1]], self.T[:, [1, 2]], *(np.c_[co['i'], co['I'][:, c]] for c in range(3)), np.c_[np.arange(len(X)), np.unique(w, return_index=True)[1][w]]]
+        if len(self.seams): links.append(np.c_[self.seams, self.seams[np.unique(self.racg, return_index=True)[1][self.racg]]])
+        a, b = np.concatenate(links).T; k = moved[a] & moved[b]; zone = geo.pieces(len(X), a[k], b[k])
+        F = X[self.T]; size = np.bincount(self.T.ravel(), np.repeat(np.linalg.norm(np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]), axis=1) / 6, 3), len(X)); wrong = lambda P: self._gaps(P)[0] < -.0005; trust = co['e'] > .0004
+        gain = (wrong(X).astype(float) - wrong(Z)) * trust * size[co['i']]; far = co['I'][np.arange(len(co['i'])), moved[co['I']].argmax(1)]; gain = np.bincount(np.where(moved[co['i']], zone[co['i']], zone[far]), gain, zone.max() + 1)
+        return np.where((moved & (gain[zone] > WORTH))[:, None], Z, X)
 
     def adjust(self, shape_name, looseness=1., margin=1., fixes=None, rounds=7):
         """Converted positions of the whole outfit. looseness: smoothness of loose fabric. fixes: {id: positions} that must not move."""
@@ -181,6 +242,7 @@ class Outfit:
                     best = min(area[1:])       # the softest fabric among those that hide the skin about as well
                     if best < area[0]: Z = candidates[max(i for i in range(1, len(area)) if area[i] <= best + min(.05 * (area[0] - best), 1e-4))]
             X[q] = Z
+        X = self._outward(X, S, movable, scale)
         X = self.cover_ankles(self.settle_small_items(X, movable, scale), movable)
         for p in self.part_list:
             q = self.tr[p.id]
@@ -242,10 +304,16 @@ class Outfit:
                 for p in self.part_list: q = self.tr[p.id]; f = p.fabric; self.amp[q] = f.smooth_out(f.average(a[q]), 20)[f.w]
         return self.amp
 
-    def St_n(self, X):
+    def St_n(self, X, co=None):
         N = np.zeros_like(X)
         for p in self.part_list: N[self.tr[p.id]] = geo.normals_of(X[self.tr[p.id]], p.T, p.fabric.w)
-        return N[self.co['I'][:, 0]]
+        return N[(co or self.co)['I'][:, 0]]
+
+
+def _never_together(parts):
+    """Some mods carry the same jacket twice, on the top and on the wrists for example, to be worn over another top: these copies are not layers of one outfit. Table part by part."""
+    same = np.array([[a.place != b.place and len(a.Y) == len(b.Y) and np.array_equal(a.T, b.T) for b in parts] for a in parts]); places = [p.place for p in parts]; has = np.array([[any(same[k, j] for j, q in enumerate(places) if q == place) for place in places] for k in range(len(parts))])       # has[a, b]: a has a copy on the piece of b
+    return has & has.T
 
 
 def rigids(p, X, scale, which=None):

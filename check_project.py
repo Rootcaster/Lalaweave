@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 from lalaweave.pack import Pack
-from lalaweave.project import Project, _same_variants, best_top, created_packs, forget, forget_packs
+from lalaweave.project import Project, _same_variants, created_packs, forget, forget_packs
 MODEL = 'chara/equipment/e0553/model/c0201e0553_{}.mdl'
 
 
@@ -62,21 +62,6 @@ class Checks(unittest.TestCase):
         with patch('lalaweave.pack.bodies.installed', lambda: {'rue', 'yab'}): self.assertEqual(p.suggest('top'), 1)       # Tre+ is not installed
         with patch('lalaweave.pack.bodies.installed', set): self.assertEqual(p.suggest('top'), 0)
 
-    def test_best_top(self):
-        class Fake:
-            scores = {}
-            def __init__(self, path, choice, shapes, say, member): self.i, self.shape_list, self.T = choice['top'], shapes, SimpleNamespace(); say('x')
-            def convert_all(self):
-                if self.scores[self.i] is None: raise ValueError('unreadable')
-                return self
-            def check(self, f): return [], self.scores[self.i]
-        p = Pack(write_pack(self.d / 'e.pmp', 'E'))
-        for scores, now, best in (({0: 5., 1: 2.}, 0, 1), ({0: 2., 1: 2.05}, 1, 0), ({0: None, 1: 3.}, 0, 1)):
-            Fake.scores = scores
-            with patch('lalaweave.project.Project', Fake): self.assertEqual(best_top(p, dict(top=now), ['Middy'])[0].i, best)
-        Fake.scores = {0: None, 1: None}
-        with patch('lalaweave.project.Project', Fake): self.assertRaises(ValueError, best_top, p, dict(top=0), ['Middy'])
-
     def test_jacket_worn_as_a_jewel(self):
         J = 'chara/accessory/a0103/model/c0201a0103_wrs.mdl'; f = self.d / 'f.pmp'
         with ZipFile(f, 'w') as z:
@@ -130,11 +115,20 @@ class Checks(unittest.TestCase):
         with patch('lalaweave.pack.mdl.read', lambda b: (names[b], {})): self.assertEqual(p.garments('top'), [0, 0]); self.assertEqual(sorted(p.same_top(1)), [0, 1])
 
     def test_second_outfit_forgets_the_first(self):
-        """The problems of the previous outfit may name parts that the new one does not have."""
+        """A newly opened project starts with a clean manual selection."""
         from unittest.mock import MagicMock
         from lalaweave import interface
-        W = next(c for c in vars(interface).values() if isinstance(c, type) and hasattr(c, 'show_outfit')); w = MagicMock(); w.problem_list = ['necklace']; seen = []; w.mode = lambda *a, **k: seen.append(list(w.problem_list))
-        p = MagicMock(); p.auto = []; p.shape_list = ['Middy']; p.pack.title = 'B'; W.show_outfit(w, p); self.assertEqual(seen, [[]])
+        w = MagicMock()
+        w.sel, w.tool, w.hidden_items = ('necklace', 0), 'pinch', {'necklace'}
+        p = MagicMock()
+        p.shape_list = ['Middy']
+        p.pack.title = 'B'
+        interface.MainWindow.show_outfit(w, p)
+        self.assertIsNone(w.sel)
+        self.assertIsNone(w.tool)
+        self.assertFalse(w.hidden_items)
+        w.refresh.assert_called_once()
+        p.check.assert_not_called()
 
     def test_list_of_outfits(self):
         source = write_pack(self.d / 'mod.pmp', 'M'); made = [self.d / 'v1.pmp', self.d / 'v2.pmp']; [ZipFile(m, 'w').writestr('lalaweave/top.mdl', b'x') for m in made]

@@ -52,17 +52,7 @@ Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur do
 
 ## Quel corps choisir pour le haut
 
-Beaucoup de mods proposent le même haut pour plusieurs corps et plusieurs tailles. Le meilleur change d’une tenue à l’autre : aucune règle ne marche à tous les coups. **Laisse Lalaweave comparer :**
-
-1. Coche seulement les formes de poitrine FluxHD2 que tu utilises. La comparaison sera plus rapide.
-2. Clique sur **Trouver le meilleur corps** sur le deuxième écran. Lalaweave convertit ta tenue à partir de quatre variantes du même haut au maximum, corrections comprises, puis ouvre le résultat qui a le moins de défauts.
-3. Continue comme d’habitude. Si tu préfères une autre variante, choisis-la toi-même et clique sur **Convertir**.
-
-Cela prend quelques minutes, et tu peux annuler. Le bouton n’apparaît que si le mod propose plusieurs corps ou plusieurs tailles dans un même pack.
-
-**Pas le temps de comparer ?** Garde le choix conseillé. C’est un bon départ pour la plupart des tenues.
-
-La comparaison regarde la tenue au repos.
+Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sélectionne la variante que tu préfères. Coche les formes FluxHD2 que tu utilises, puis clique sur **Convertir**.
 
 ## Corriger un défaut
 

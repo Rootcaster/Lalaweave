@@ -11,7 +11,7 @@ BACKDROP = (.177, .184, .235)
 class Viewer(QOpenGLWidget):
     spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool)
     def __init__(self, heading, cam, ratio=1.):
-        super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = False; self.painter = None; self.circles = []; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
+        super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = False; self.painter = None; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
     def display(self, render_items, used_texts): self.render_items, self.used_texts, self.fresh = render_items, used_texts, True; self.update()
     def camera(self): return self.cam.duplicate(centre=self.cam.centre * self.k, cam_height=self.cam.cam_height * self.k)
     def initializeGL(self): self.painter = renderer.Painter(); self.fresh = True
@@ -20,8 +20,6 @@ class Viewer(QOpenGLWidget):
         if self.fresh: self.painter.load_mod('v', self.render_items); self.fresh = False
         self.painter.draw('v', self.camera(), w, h); GL.glDisable(GL.GL_DEPTH_TEST); GL.glDisable(GL.GL_CULL_FACE); GL.glUseProgram(0)
         q = QPainter(self); q.setRenderHint(QPainter.Antialiasing); f = QFont(self.font()); f.setBold(True); q.setFont(f); q.setPen(QColor('#deddf6')); q.drawText(14, 26, self.heading)
-        for P, r, active in self.circles:
-            x, y, _ = self.camera().project_point(np.array([P]) * 1., self.width(), self.height())[0]; R = max(16, r / self.camera().cam_height * self.height()); q.setPen(QPen(QColor('#c8372d') if active else QColor(200, 55, 45, 150), 3 if active else 2)); q.drawEllipse(QPointF(x, y), R, R)
         if self.point is not None: x, y, _ = self.camera().project_point(np.array([self.point]), self.width(), self.height())[0]; q.setPen(QPen(Qt.white, 5)); q.drawEllipse(QPointF(x, y), 6, 6); q.setPen(QPen(QColor('#2563b8'), 3)); q.drawEllipse(QPointF(x, y), 6, 6)
         q.end()
     def aim(self, pos):

@@ -22,7 +22,23 @@ def drawing(tool, w=150, h=150):
     def viewer(P, x, shade=FABRIC, more=()):
         o = [RenderItem(A, B, geo.normals_of(A, B, geo.weld_vertices(A)), c) for A, B, c in [(cP, cT, SKIN), (*P, shade), *more]]; q.drawImage(x, 0, Studio.shared().image(o, cam, w, h))
     P, T = tube(_skirt); a = P.copy(); b = P.copy(); y = (.42 - P[:, 1]) / .27; more_a = more_b = (); ang = np.arctan2(P[:, 0], P[:, 2]); R = np.array([1, 0, 1])
-    if tool == 'move_part': a[:, 1] -= .09; a[:, 0] += .05
+    if tool == 'axis_scale': b *= [1.28,.95,1]
+    elif tool == 'twist':
+        a[:,0] *= 1.3
+        b[:,0] = a[:,0]*np.cos(y) - a[:,2]*np.sin(y)
+        b[:,2] = a[:,0]*np.sin(y) + a[:,2]*np.cos(y)
+    elif tool == 'lean': b[:,0] += .065*y
+    elif tool == 'flare': b *= 1 + .32*y[:,None]**2*R
+    elif tool == 'cinch': b *= 1 - .14*np.sin(np.pi*y)[:,None]**2*R
+    elif tool == 'hem': b[:,1] += .045*np.clip((y-.65)/.35,0,1)
+    elif tool == 'train': b[:,1] -= .11*y**2*(1-np.cos(ang))/2
+    elif tool == 'inflate': b *= 1+.18*R
+    elif tool == 'relax': a *= 1+.055*np.sin(14*ang)[:,None]*R
+    elif tool == 'flatten': a[:,2] += .095*np.exp(-((ang-.95)**2+(y-.55)**2)/.045)
+    elif tool == 'pinch':
+        centre = P[np.argmin((ang-.9)**2+(y-.55)**2)]
+        b -= (P-centre)*np.exp(-((ang-.9)**2+(y-.55)**2)/.16)[:,None]*.85
+    elif tool == 'move_part': a[:, 1] -= .09; a[:, 0] += .05
     elif tool == 'resize_part': a = (P - [0, .42, 0]) * .8 + [0, .42, 0]; b = P * 1.
     elif tool == 'turn': c, s = np.cos(.35), np.sin(.35); a = (P - [0, .35, 0]) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + [0, .35, 0]
     elif tool == 'widen': a *= [.84, 1, .84]; b *= [1.12, 1, 1.12]

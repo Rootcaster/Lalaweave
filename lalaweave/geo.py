@@ -77,6 +77,16 @@ def weld_vertices(P, eps=1e-5):
     return np.unique(np.round(np.asarray(P) / eps).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
 
 
+def pieces(n, a, b):
+    """Number of the connected piece each of the n points belongs to; a, b: points that are linked."""
+    l = np.arange(n)
+    while True:
+        m = l.copy(); np.minimum.at(m, a, l[b]); np.minimum.at(m, b, l[a]); m = m[m]
+        if (m == l).all(): break
+        l = m
+    return np.unique(l, return_inverse=True)[1].ravel() if n else l
+
+
 class Fabric:
     """Welded mesh: edges, connected pieces and smoothing of per-vertex fields."""
     def __init__(self, P, T):
@@ -84,19 +94,14 @@ class Fabric:
         t = self.w[T]; e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); e = np.unique(np.sort(e[e[:, 0] != e[:, 1]], 1), axis=0)
         self.a, self.b = (e[:, 0], e[:, 1]) if len(e) else (np.zeros(0, int),) * 2
         self.deg = np.bincount(self.a, minlength=self.n) + np.bincount(self.b, minlength=self.n)
-        self.lab = self._pieces()
+        self.lab = self._pieces(); self.edge = np.zeros(self.n)       # mean length of the edges around each vertex
+        if len(self.a): c = np.asarray(P, float)[self.rep]; l = np.linalg.norm(c[self.a] - c[self.b], axis=1); self.edge = (np.bincount(self.a, l, self.n) + np.bincount(self.b, l, self.n)) / np.maximum(self.deg, 1)
 
     def double(self, T):
         """True if the fabric is modelled as two coincident faces."""
         t = np.sort(self.w[T], 1); return len(t) > 0 and len(np.unique(t, axis=0)) < .8 * len(t)
 
-    def _pieces(self):
-        l = np.arange(self.n)
-        while True:
-            m = l.copy(); np.minimum.at(m, self.a, l[self.b]); np.minimum.at(m, self.b, l[self.a]); m = m[m]
-            if (m == l).all(): break
-            l = m
-        return np.unique(l, return_inverse=True)[1].ravel() if self.n else l
+    def _pieces(self): return pieces(self.n, self.a, self.b)
 
     def average(self, V):
         V = np.asarray(V, float); V2 = V.reshape(len(V), -1); c = np.maximum(np.bincount(self.w, minlength=self.n), 1)
@@ -113,6 +118,15 @@ class Fabric:
         h = h.reshape((-1,) + (1,) * (V.ndim - 1)) if h.ndim else h; O = V; only = (self.deg == 0).reshape(d.shape)
         for _ in range(rounds): V = np.where(only, V, h * O + (1 - h) * (.5 * V + .5 * self.neighbours(V) / d))
         return V
+
+    def slope(self, H, P, fall=.12, rounds=12):
+        """Heights H per vertex, raised around each high point so that they come down in a gentle slope: pushed alone, a few points would leave a bump. P: where the vertices are."""
+        if not len(self.a) or not H.any(): return H
+        d = fall * np.linalg.norm(P[self.a] - P[self.b], axis=1)
+        for _ in range(rounds):
+            m = H.copy(); np.maximum.at(m, self.a, H[self.b] - d); np.maximum.at(m, self.b, H[self.a] - d); done = np.abs(m - H).max() < 1e-6; H = m
+            if done: break
+        return H
 
 
 class Surface:

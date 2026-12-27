@@ -31,7 +31,7 @@ class Project:
         self.exam = {}
         self.auto = []
         # Reserve time for setup and the final checks. Rounds can finish early.
-        span = (.70 if auto_fix else .87) / len(self.shape_list)
+        span = (.85 if auto_fix else .87) / len(self.shape_list)
         for i, shape in enumerate(self.shape_list):
             start = .10 + i * span
             report(start)
@@ -43,9 +43,6 @@ class Project:
                 self.T.fit_progress = None
             if i == 0 and auto_fix:
                 self._choose_setting(f0)
-        if auto_fix:
-            report(.80)
-            self._fix()
         report(.99)
         return self
 
@@ -58,33 +55,6 @@ class Project:
                 self.say(txt('Trying another fabric setting')); av, self.setting = self.setting, r; X = self._reshape(f, f); n2 = checks.analyse(self.T, f, X)[1]
                 if n2 < .85 * n: self.base[f], n = X, n2; self.auto = [txt('I picked the softness setting that gives the smoothest fabric.')]
                 else: self.setting = av
-
-    def _fix(self):
-        """Targeted edits for the problems of every shape. An edit stays only if it helps without damaging any shape."""
-        self.say(txt('Checking every chest shape')); deadline = time.time() + 45; kinds = lambda r: {(x.problem_kind, x.component, x.other) for x in r[0]}; now = {f: self.check(f) for f in self.shape_list}; todo = {}       # beyond that, users fix what they see themselves
-        for f, (d, _) in now.items():
-            for x in d:
-                k = (x.problem_kind, x.component, x.other)
-                if k not in todo or x.amount > todo[k][1].amount: todo[k] = (f, x)
-        words = dict(skin='Skin was showing through', layer='Two garments were clipping', crumpled='The fabric was crumpled', fold='The fabric had a fold', ground='The hem went below the feet')
-        for f, x in sorted(todo.values(), key=lambda t: (-t[1].sure, -t[1].amount))[:10]:
-            for op in self._repairs(x):
-                if time.time() > deadline: return
-                self.T.tick(); self.add_edit(dict(op, auto=True)); after = {f: self.check(f)}       # worst shape first: most useless edits stop here
-                if after[f][1] < now[f][1] - .15:
-                    for g in self.shape_list: after[g] = self.check(g)
-                    if all(after[g][1] < now[g][1] + .15 and kinds(after[g]) <= kinds(now[g]) for g in after) and sum(after[g][1] - now[g][1] for g in after) < 0:
-                        now = after; t = txt('{problem} ({component}). This has been fixed or reduced.', problem=txt(words[x.problem_kind]), component=self.part_names[x.component]); self.auto += [t] * (t not in self.auto); break
-                self.undo(); self.edits.pop(); self._forget()
-
-    def _repairs(self, x):
-        """Edits to try for a problem, in order: whole part, then only around the spot."""
-        near = dict(centre=[x.component, x.vertex], reach=max(x.reach, .05)); ids = [x.component]
-        if x.problem_kind == 'skin': return [dict(tool='push_off', ids=ids, amount=1.2), dict(tool='push_off', ids=ids, amount=1.5, **near)]
-        if x.problem_kind == 'layer':
-            m = self.T; i = np.flatnonzero(x.mark > .5) + m.tr[x.component].start; e = m.co['ext'][np.isin(m.co['i'], i)].mean() > .5; a, b = (x.component, x.other) if e else (x.other, x.component); return [dict(tool='on_top', ids=[a], other=b, amount=1.)]
-        if x.problem_kind in ('crumpled', 'fold'): return [dict(tool='smooth_out', ids=ids, amount=20), dict(tool='smooth_out', ids=ids, amount=20, **near)]
-        return [dict(tool='lengthen', ids=ids, amount=-6)]
 
     # ----- history
     def state(self, shape_name=None, pos=None):
@@ -183,23 +153,6 @@ def forget(file_path):
     f.rename(t); return t
 def forget_packs(file_path, gone):
     f = Path(file_path); d = json.loads(f.read_text(encoding='utf-8')); gone = {str(g) for g in gone}; d['exports'] = [e for e in d.get('exports') or [] if e not in gone]; m = f.stat(); t = f.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8'); os.utime(t, (m.st_atime, m.st_mtime)); t.replace(f)       # same date: the list keeps its order
-
-
-def best_top(pack, choice, shape_list, say=lambda x: None):
-    """Convert the outfit from several bodies and sizes of the same top, corrections included: a quick conversion does not predict
-    the best one reliably. Returns (the best project, [(score, variant), ...] best first)."""
-    c = pack.same_top(choice['top']); r = []; best = error = None
-    for n, i in enumerate(c):
-        head = txt('Body {n} of {total}: {name}', n=n + 1, total=len(c), name=pack.options['top'][i]['title'])
-        def tell(t): say(f'{head}\n{t}')
-        tell.tick = getattr(say, 'tick', lambda: None); say(head)
-        ch = dict(choice, top=i) | {k: j for k in choice if k in bodies.JEWELS and pack.with_top(k, choice['top']) == choice[k] and (j := pack.with_top(k, i)) is not None}       # a jacket worn as a jewel goes with its top
-        try: p = Project(pack.pack_path, ch, shape_list, tell, pack.internal).convert_all(); s = sum(p.check(f)[1] for f in p.shape_list) / len(p.shape_list)
-        except ValueError as e: error = e; continue       # this variant cannot be read: the others may work
-        if best is None or s < min(r)[0]: best = p       # only one outfit is kept in memory
-        r.append((s, i)); p = None
-    if not r: raise error
-    best.say = best.T.say = say; best.T.tick = getattr(say, 'tick', lambda: None); return best, sorted(r)
 
 
 def _same_variants(d):

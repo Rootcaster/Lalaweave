@@ -35,3 +35,5 @@ QTabWidget::pane {border:1px solid #35384b;background:#1e202c}
 QTabBar::tab {background:#222432;color:#bfc1d6;padding:12px 10px;border-bottom:2px solid #35384b}
 QTabBar::tab:selected {background:#392f54;color:#dfd4ff;border-bottom:2px solid #c8acff}
 QTabBar::tab:disabled {color:#787c8f}
+
+QPushButton#catalogTool {text-align:left;padding:8px 5px;border-radius:6px}

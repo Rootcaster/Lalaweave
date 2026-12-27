@@ -52,17 +52,7 @@ Lalaweave contains none of these. It recognises them by the name of their folder
 
 ## Which body to choose for the top
 
-Many mods offer the same top for several bodies and sizes. The best one changes from one outfit to another, so there is no rule that always works. **Let Lalaweave compare:**
-
-1. Tick only the FluxHD2 chest shapes you use. The comparison is faster that way.
-2. Click **Find the best body** on the second screen. Lalaweave converts your outfit from up to four variants of the same top, corrections included, then opens the result with the fewest problems.
-3. Continue as usual. If you prefer another variant, choose it yourself and click **Convert**.
-
-It takes a few minutes, and you can cancel. The button only appears if the mod offers several bodies or sizes in one pack.
-
-**No time to compare?** Keep the recommended choice. It is a good start for most outfits.
-
-The comparison looks at the outfit in a resting pose.
+Keep the recommended top or select another variant. Select the FluxHD2 shapes you use and click **Convert**.
 
 ## Fix a problem
 
