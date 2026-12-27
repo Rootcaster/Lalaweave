@@ -3,7 +3,7 @@ const translations = {
 'nav a[href="#atelier"]':['Screenshots','Einblicke'],
 'nav a[href="#guide"]':['Guide','Anleitung'],
 '.pill':['Download ↓','Herunterladen ↓'],
-'.tag':['<i></i> VERSION 1.0.0   /   BETA 4','<i></i> VERSION 1.0.0   /   BETA 4'],
+'.tag':['<i></i> VERSION 1.0.0   /   BETA 5','<i></i> VERSION 1.0.0   /   BETA 5'],
 '.hero h2':['A 3D studio for your female Lalafell','Ein 3D-Atelier für deine Lalafell'],
 '.hero p':['Give your Lalafell a bigger wardrobe! Tailor outfits from the Long Legs (Bibo+, YAB+, Rue+, Tre+…) to her size.','Große Auswahl für kleine Beine! Schneidere die Outfits der Langbeine (Bibo+, YAB+, Rue+, Tre+…) für deine Lalafell um und fülle ihren Kleiderschrank.'],
 '.hero .compat':['Currently for female Lalafell using FluxHD2 only.','Derzeit nur für weibliche Lalafell mit FluxHD2.'],
@@ -14,9 +14,9 @@ const translations = {
 '#guide p':['Have your game folder and Penumbra mod folder ready. To dress your Lalafell, you’ll need FluxHD2 and at least one compatible source body such as Rue+, YAB+, Tre+ or Bibo+.','Halte den Spielordner und deinen Penumbra-Mod-Ordner bereit. Für deine Lalafell brauchst du FluxHD2 und mindestens einen kompatiblen Ausgangskörper wie Rue+, YAB+, Tre+ oder Bibo+.'],
 'li:nth-child(1) div':['<h3>Pick an outfit</h3>On first launch, select the requested folders and click “Prepare”. Choose an outfit made for female Hyur. The library lists each PMP in a ZIP separately. You can also drop the ZIP into the window and choose a PMP without extracting it.','<h3>Wähle ein Outfit</h3>Gib beim ersten Start die gewünschten Ordner an und klicke auf „Vorbereiten“. Wähle ein Outfit für weibliche Hyuran. Die Bibliothek zeigt jede PMP-Datei im ZIP einzeln an. Du kannst das ZIP auch ins Fenster ziehen und die PMP-Datei ohne Entpacken auswählen.'],
 'li:nth-child(2) div':['<h3>Set up the variants</h3>Check the suggested size for each piece. Select the shapes you want from Vanilla, Middy and Shini, then click “Convert”.','<h3>Bereite die Varianten vor</h3>Prüfe die vorgeschlagene Größe für jedes Teil. Wähle unter Vanilla, Middy und Shini die gewünschten Formen aus und klicke auf „Umwandeln“.'],
-'li:nth-child(3) div':['<h3>Check the fit</h3>In “Diagnostics”, select the area you want to fix. Set the strength under “Adjustments”, wait for the preview to finish, then click “Apply”. Check the back and sides too. If the fit looks right, click “False positive” to hide the alert for this shape in your project. Restore hidden alerts in “Diagnostics”.','<h3>Prüfe die Passform</h3>Wähle unter „Diagnose“ die Stelle aus, die du korrigieren möchtest. Stelle unter „Anpassungen“ die Stärke ein. Warte auf die Vorschau und klicke auf „Anwenden“. Prüfe auch die Rückseite und die Seiten. Passt alles? Mit „Fehlalarm“ blendest du den Hinweis für diese Form im Projekt aus. Unter „Diagnose“ kannst du ihn wieder einblenden.'],
+'li:nth-child(3) div':['<h3>Adjust the fit</h3>Compare the original and the result from the front, the back and the sides. If something bothers you, click the part in the picture, pick a tool in the “Workshop”, set it, wait for the preview to finish, then click “Apply”. “Undo” takes you back at any time.','<h3>Passe den Sitz an</h3>Vergleiche Original und Ergebnis von vorne, von hinten und von der Seite. Stört dich etwas? Klicke im Bild auf das Teil, wähle in der „Werkstatt“ ein Werkzeug, stelle es ein, warte auf die Vorschau und klicke auf „Anwenden“. Mit „Rückgängig“ kommst du jederzeit zurück.'],
 'li:nth-child(4) div':['<h3>Export your PMP</h3>Click “Export PMP” and import the new file into Penumbra. Choose the same shape as in FluxHD2. Check how the outfit moves in game.','<h3>Exportiere deine PMP-Datei</h3>Klicke auf „PMP exportieren“ und importiere die neue Datei in Penumbra. Wähle dieselbe Form wie in FluxHD2. Prüfe im Spiel, wie das Outfit in Bewegung aussieht.'],
-'#telecharger h2':['Install Lalaweave · Beta 4','Lalaweave Beta 4 installieren'],
+'#telecharger h2':['Install Lalaweave · Beta 5','Lalaweave Beta 5 installieren'],
 '#telecharger .compat':['This beta is only for female Lalafell using FluxHD2.','Diese Beta ist nur für weibliche Lalafell mit FluxHD2 verfügbar.'],
 '#telecharger > p + p':['Choose the file for your system.','Wähle die passende Datei für dein System.'],
 'article:first-child p':['Download and run <code>Lalaweave.exe</code>.','Lade <code>Lalaweave.exe</code> herunter und starte die Datei.'],
@@ -47,13 +47,13 @@ const faq=[
 ]
 const galleries={
 en:[
-['3D comparison','Kata’s Sosick outfit before and after conversion, with visibility options','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
+['3D comparison','Kata’s Sosick outfit before and after conversion, with the options of the mod','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
 ['Textures','Outfit preview with textures','Turn on “Textures” to see the available materials. Dyes and some effects may look different in game.'],
-['Adjustments','Panel for selecting outfit pieces','Find the piece in the thumbnails and select it to access the tools for moving, rotating and smoothing it.'],
+['Workshop','A selected part and the tools of the workshop','Click a part in the picture or in the list. The 26 tools are sorted in four groups, with a search box.'],
 ['Setup','Size and shape selection','Choose a size for each piece and select the shapes to include in your export.']],
 de:[
-['3D-Vergleich','Katas Sosick-Outfit vor und nach der Konvertierung mit Sichtbarkeitsoptionen','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
+['3D-Vergleich','Katas Sosick-Outfit vor und nach der Konvertierung mit den Optionen des Mods','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
 ['Texturen','Outfit mit Texturen','Aktiviere „Texturen“, um die verfügbaren Materialien zu sehen. Färbungen und manche Effekte können im Spiel anders aussehen.'],
-['Anpassungen','Auswahl der zu bearbeitenden Teile','Suche das Teil in den Vorschaubildern. Wähle es aus, um es zu verschieben, zu drehen oder zu glätten.'],
+['Werkstatt','Ein ausgewähltes Teil und die Werkzeuge der Werkstatt','Klicke im Bild oder in der Liste auf ein Teil. Die 26 Werkzeuge sind in vier Gruppen sortiert, dazu gibt es ein Suchfeld.'],
 ['Vorbereitung','Größen und Körperformen auswählen','Wähle für jedes Teil eine Größe und lege fest, welche Formen du exportieren möchtest.']]
 }

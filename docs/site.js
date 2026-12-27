@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s),photo=$('#photo img'),dialog=$('dialog')
 const views=[
-['comparaison','Comparaison des deux coupes et options de visibilité de la tenue Sosick de Kata',$('#caption').textContent],
+['comparaison','Comparaison des deux coupes et options du mod pour la tenue Sosick de Kata',$('#caption').textContent],
 ['textures','Aperçu de la tenue avec ses textures','Active « Textures » pour voir les matières disponibles. Les teintures et certains effets du jeu peuvent différer.'],
-['retouches','Panneau de sélection des pièces à retoucher','Repère la pièce à modifier grâce aux miniatures. Sélectionne-la pour accéder aux outils de déplacement, de rotation et de lissage.'],
+['retouches','Une pièce choisie et les outils de l’atelier','Clique sur une pièce dans l’image ou dans la liste. Les 26 outils sont rangés en quatre groupes, avec un champ de recherche.'],
 ['preparation','Choix des tailles et des morphologies','Choisis une taille pour chaque pièce et sélectionne les morphologies à inclure dans ton export.']]
 const picks=document.querySelectorAll('#picks button')
 galleries.fr=views.map(([,alt,caption],i)=>[picks[i].textContent,alt,caption])
@@ -28,7 +28,7 @@ function showView(i){
   el.textContent=galleries[lang][j][0]
   el.setAttribute('aria-pressed',String(i===j))
  })
- photo.src=(lang==='fr'?'':lang+'/')+views[i][0]+'.png?v=3'
+ photo.src=(lang==='fr'?'':lang+'/')+views[i][0]+'.png?v=4'
  photo.alt=alt
  $('#caption').textContent=caption
  $('#screen').textContent=label
