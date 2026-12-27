@@ -68,7 +68,7 @@ Behalte das empfohlene Oberteil oder wähle eine andere Variante. Wähle die gew
 4. **Bewegung übertragen.** Der Stoff erhält die Knochengewichte des Lalafell-Körpers.
 5. **Neues Paket schreiben.** Der Original-Mod wird nie verändert, und ein vorhandenes Paket wird nie überschrieben.
 
-Alles läuft auf deinem Computer. Lalaweave sendet nichts ins Internet; der Kontakt-Link öffnet nur deinen Browser.
+Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am Tag fragt Lalaweave bei GitHub nach, ob es eine neue Version gibt: Das lässt sich in den Einstellungen abschalten. Das Flatpak hat keinen Internetzugang und fragt deshalb nie nach.
 
 ## Grenzen
 

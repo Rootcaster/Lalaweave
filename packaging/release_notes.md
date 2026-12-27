@@ -1,25 +1,28 @@
-# Patch notes · 1.0.0-beta.8
+# Patch notes · 1.0.0-beta.9
 
 ## English
 
-- **Neolithe support.** Install Neolithe (ALL IN ONE) in Penumbra and keep FluxHD2 installed. Open Settings and click **Prepare** again to index the new references.
-- Lalaweave reads renamed models from the pack metadata, recognises Neolithe variants and uses hip sizes on one-piece outfits, including Neobelly. ZIP archives with multiple outfits still let you select the PMP.
-- Tested exports for Cute ASF, Jaded, Gorgon, Paleo and The Chase. Gorgon and Paleo require the original mods for materials and textures.
-- **Known limitation.** In The Chase, Default nails has no effect after the hand replacement. Painted nails still works. In-game appearance and animations remain unverified.
+- **Lalaweave tells you when a new version is out.** Once a day at most, when it opens, it reads the list of versions on GitHub. The window shows what is new: you can download, wait, or skip that version.
+- The file goes to your downloads folder and is checked. The version you are using stays where it is.
+- **Look for an update** in the settings does it right away. You can turn the daily check off there.
+- The Flatpak has no internet access: its button opens the download page.
+- None of your files leave your computer.
 
 ## Français
 
-- **Prise en charge de Neolithe.** Installe Neolithe (ALL IN ONE) dans Penumbra et garde FluxHD2 installé. Ouvre les Réglages et clique à nouveau sur **Préparer** pour indexer les nouvelles références.
-- Lalaweave retrouve les modèles renommés grâce aux métadonnées, reconnaît les variantes Neolithe et lit la taille des hanches sur les tenues d’une seule pièce, y compris Neobelly. Si un ZIP contient plusieurs PMP, sélectionne la version souhaitée.
-- Exports testés avec Cute ASF, Jaded, Gorgon, Paleo et The Chase. Gorgon et Paleo nécessitent les mods originaux pour les matériaux et les textures.
-- **Limite connue.** Dans The Chase, Default nails reste sans effet après le remplacement des mains. Painted nails fonctionne. Le rendu et les animations en jeu restent à vérifier.
+- **Lalaweave te prévient quand une nouvelle version sort.** À l’ouverture, une fois par jour au maximum, il lit la liste des versions sur GitHub. La fenêtre montre les nouveautés : tu peux télécharger, attendre ou ignorer cette version.
+- Le fichier va dans ton dossier de téléchargements et il est vérifié. La version que tu utilises reste en place.
+- **Chercher une mise à jour**, dans les réglages, lance la recherche tout de suite. Tu peux y couper la recherche quotidienne.
+- Le Flatpak n’a pas accès à internet : son bouton ouvre la page de téléchargement.
+- Aucun de tes fichiers ne quitte ton ordinateur.
 
 ## Deutsch
 
-- **Neolithe wird unterstützt.** Installiere Neolithe (ALL IN ONE) in Penumbra und behalte FluxHD2. Öffne die Einstellungen und klicke erneut auf **Vorbereiten**, um die neuen Referenzen zu erfassen.
-- Lalaweave erkennt umbenannte Modelle anhand der Metadaten, erkennt Neolithe-Varianten und berücksichtigt bei Einteilern die Hüftgröße, einschließlich Neobelly. Bei ZIP-Dateien mit mehreren PMP-Dateien kannst du die gewünschte Variante auswählen.
-- Exporte mit Cute ASF, Jaded, Gorgon, Paleo und The Chase getestet. Gorgon und Paleo benötigen die Originalmods für Materialien und Texturen.
-- **Bekannte Einschränkung.** Bei The Chase hat Default nails nach dem Austausch der Hände keine Wirkung. Painted nails funktioniert weiterhin. Darstellung und Animationen im Spiel wurden noch nicht geprüft.
+- **Lalaweave sagt dir, wenn es eine neue Version gibt.** Beim Öffnen, höchstens einmal am Tag, liest es die Liste der Versionen auf GitHub. Das Fenster zeigt die Neuerungen: Du kannst herunterladen, warten oder diese Version überspringen.
+- Die Datei kommt in deinen Download-Ordner und wird geprüft. Die Version, die du benutzt, bleibt erhalten.
+- **Nach Updates suchen** in den Einstellungen startet die Suche sofort. Dort lässt sich die tägliche Suche abschalten.
+- Das Flatpak hat keinen Internetzugang: Sein Knopf öffnet die Download-Seite.
+- Keine deiner Dateien verlässt deinen Computer.
 
 ## Download · Téléchargement
 

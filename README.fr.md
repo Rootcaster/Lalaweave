@@ -68,7 +68,7 @@ Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sé
 4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps de ta Lalafelle.
 5. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
 
-Tout se passe sur ton ordinateur. Lalaweave n’envoie rien sur Internet ; le lien de contact ouvre seulement ton navigateur.
+Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Lalaweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 
 ## Limites
 

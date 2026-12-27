@@ -68,7 +68,7 @@ Keep the recommended top or select another variant. Select the FluxHD2 shapes yo
 4. **Transfer the movement.** The fabric receives the bone weights of the Lalafell body.
 5. **Write a new pack.** The original mod is never changed, and an existing pack is never overwritten.
 
-Everything runs on your computer. Lalaweave sends nothing over the internet; the contact link only opens your browser.
+Everything runs on your computer. None of your files leave it. Once a day, Lalaweave asks GitHub whether there is a new version: you can turn this off in the settings. The Flatpak has no internet access, so it never asks.
 
 ## Limits
 

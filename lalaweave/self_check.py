@@ -21,6 +21,7 @@ def self_check():
         from PySide6.QtWidgets import QApplication
         from . import interface
         a = QApplication.instance() or interface.application(); a.main_window = f = interface.MainWindow(); f.show(); a.processEvents(); return a.platformName()
+    def new_versions(): from . import updates; return f"{updates._context().cert_store_stats()['x509_ca']} certificates"
     def drawings():
         from . import illustrations, tools
         for o in tools.TOOLS:
@@ -28,6 +29,6 @@ def self_check():
         from OpenGL import GL
         from . import renderer; return f'{len(tools.TOOLS)} drawings, OpenGL {GL.glGetString(GL.GL_VERSION).decode()}' + (', software' if renderer.SOFTWARE else '')
     print('Lalaweave', config.VERSION, sys.version.split()[0], sys.platform)
-    step('texts', texts); step('computation', compute); step('main_window', main_window)
+    step('texts', texts); step('computation', compute); step('main_window', main_window); step('updates', new_versions)
     if not n: step('3D', drawings)
     return 1 if n else 0
