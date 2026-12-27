@@ -1,14 +1,14 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.4
+# Lalaweave 1.0.0-beta.5
 
-Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst Fehlalarme für die aktuelle Form ausblenden und in der Diagnose wieder einblenden. Deine Auswahl wird im Projekt gespeichert.
+Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
 **Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.**
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
-[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 4 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.4) · [Quellcode der mehrsprachigen Website](docs/)
+[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 5 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.5) · [Quellcode der mehrsprachigen Website](docs/)
 
 Linux · `./Lalaweave.sh`
 
@@ -45,7 +45,7 @@ Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners i
 1. **Erster Start.** Prüfe die beiden Ordner, die Lalaweave gefunden hat (Penumbra-Mods und Spiel), und klicke auf **Vorbereiten**. Das ist nur einmal nötig.
 2. **Mod auswählen.** Klicke auf **Mod auswählen…** oder ziehe eine `.pmp`-Datei ins Fenster. Die empfohlenen Varianten sind schon ausgewählt.
 3. **Umwandeln.** Beim ersten Mal mit einem bestimmten Körper dauert es etwa eine Minute.
-4. **Vergleichen.** Links steht das Original, rechts dein Outfit. Zweifelhafte Stellen sind eingekreist.
+4. **Vergleichen.** Links steht das Original, rechts dein Outfit.
 5. **Paket erstellen** und in Penumbra importieren. Wähle dieselbe Brustform wie in FluxHD2 (Vanilla, Middy oder Shini).
    Hatte der Autor eine Option „None“ vorgesehen, bleibt sie in Penumbra verfügbar. Bei mehreren PMP-Dateien in einem ZIP wählst du die gewünschte Datei beim Öffnen oder direkt in der Bibliothek aus.
 6. **Im Spiel in Bewegung testen.** Wenn du einen Fehler siehst, klicke auf der Startseite auf **Ich habe im Spiel einen Fehler gesehen**: Du machst dort weiter, wo du aufgehört hast.
@@ -54,14 +54,11 @@ Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners i
 
 Behalte das empfohlene Oberteil oder wähle eine andere Variante. Wähle die gewünschten FluxHD2-Formen und klicke auf **Umwandeln**.
 
-## Einen Fehler korrigieren
+## Das Outfit anpassen
 
-**Einfacher Modus.** Klicke auf **Etwas stimmt nicht**, dann auf die Stelle, und wähle den passenden Satz. Lalaweave zeigt mehrere Versionen, und du wählst das beste Bild.
+**Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Erweiterter Modus.** Zwölf Werkzeuge, deren Name sagt, was sie tun:
-
-
-Alles lässt sich rückgängig machen. Deine Korrekturen gelten für alle drei Brustformen.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 26 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle Brustformen.
 
 ## So funktioniert es
 
@@ -69,8 +66,7 @@ Alles lässt sich rückgängig machen. Deine Korrekturen gelten für alle drei B
 2. **Beide Körper zuordnen.** Jeder Punkt des Hyuran-Körpers bekommt sein Gegenstück auf dem Lalafell-Körper.
 3. **Stoff verschieben.** Enger Stoff folgt dem Körper. Weiter Stoff, etwa ein Rock, behält seinen Fall. Schmuck und Schnallen bleiben starr.
 4. **Bewegung übertragen.** Der Stoff erhält die Knochengewichte des Lalafell-Körpers.
-5. **Prüfen und reparieren.** Lalaweave sucht nach durchscheinender Haut, sich durchdringenden Kleidungsstücken, zerknittertem Stoff und Säumen unter den Füßen und behebt, was möglich ist.
-6. **Neues Paket schreiben.** Der Original-Mod wird nie verändert, und ein vorhandenes Paket wird nie überschrieben.
+5. **Neues Paket schreiben.** Der Original-Mod wird nie verändert, und ein vorhandenes Paket wird nie überschrieben.
 
 Alles läuft auf deinem Computer. Lalaweave sendet nichts ins Internet; der Kontakt-Link öffnet nur deinen Browser.
 

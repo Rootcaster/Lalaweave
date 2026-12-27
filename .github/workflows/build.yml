@@ -18,6 +18,8 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - run: python check_texts.py
       - run: python check_project.py
+      - run: python -m unittest test_manual
+        env: {QT_QPA_PLATFORM: offscreen}
       - name: Program
         run: |
           pyinstaller --noconfirm --windowed --name lalaweave --paths . --collect-submodules OpenGL.platform --collect-submodules OpenGL.arrays --add-data "lalaweave/lalaweave.qss:lalaweave" --add-data "lalaweave/lalaweave.svg:lalaweave" --add-data "lalaweave/icon.png:lalaweave" packaging/launch.py

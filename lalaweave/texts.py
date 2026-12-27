@@ -12,7 +12,7 @@ TEXTS = {
     'Rub the fabric in “Your outfit” with the left button held down. Rub again to smooth more. To turn the view, start next to the outfit.': ('Frotte le tissu dans « Ta tenue » en gardant le bouton gauche appuyé. Repasse pour lisser davantage. Pour tourner la vue, commence à côté de la tenue.', 'Reibe mit gedrückter linker Maustaste über den Stoff in „Dein Outfit“. Noch einmal reiben glättet stärker. Um die Ansicht zu drehen, beginne neben dem Outfit.'),
     'Lay on the fabric': ('Poser sur le tissu', 'Auf den Stoff legen'),
     'A belt, a strap or a braid sinks into the garment it lies on.': ('Une ceinture, une sangle ou un galon s’enfonce dans le vêtement sur lequel il est posé.', 'Ein Gürtel, ein Riemen oder eine Borte sinkt in das Kleidungsstück, auf dem er liegt.'),
-    'Smooth Brush': ('Pinceau lisse', 'Smooth Brush (glätten)'),
+    'Smooth Brush': ('Pinceau lisse', 'Glättungspinsel'),
     'A bump or a fold in one place. Rub it with the mouse until it is flat.': ('Une bosse ou un pli à un endroit. Frotte-le à la souris jusqu’à ce qu’il soit lisse.', 'Eine Beule oder Falte an einer Stelle. Reibe mit der Maus darüber, bis sie glatt ist.'),
     'Same style, half the fabric': ('Même style, moitié moins de tissu', 'Gleicher Stil, halb so viel Stoff'),
     'Small size, big wardrobe': ('Petite taille, grande garde-robe', 'Kleine Größe, großer Kleiderschrank'),

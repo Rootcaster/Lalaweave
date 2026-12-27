@@ -1,14 +1,14 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.4
+# Lalaweave 1.0.0-beta.5
 
-La bibliothèque affiche chaque PMP des archives ZIP séparément. Tu peux aussi masquer un faux positif pour la forme affichée et rétablir les alertes depuis le diagnostic. Ce choix est enregistré dans le projet.
+La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
 **Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
 
 Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
 
-[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 4](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.4) · [Sources du site multilingue](docs/)
+[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 5](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.5) · [Sources du site multilingue](docs/)
 
 Linux · `./Lalaweave.sh`
 
@@ -45,7 +45,7 @@ Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur do
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Lalaweave (mods Penumbra et jeu), puis clique sur **Préparer**. Cela n’arrive qu’une fois.
 2. **Choisir un mod.** Clique sur **Choisir un mod…** ou dépose un fichier `.pmp` dans la fenêtre. Les variantes conseillées sont déjà choisies.
 3. **Convertir.** La première fois avec un corps donné, il faut environ une minute.
-4. **Comparer.** L’original est à gauche, ta tenue à droite. Les endroits douteux sont entourés.
+4. **Comparer.** L’original est à gauche, ta tenue à droite.
 5. **Créer le pack** et l’importer dans Penumbra. Choisis la même forme de poitrine que dans FluxHD2 (Vanilla, Middy ou Shini).
    Si l’auteur avait prévu un choix « Aucun », il reste disponible dans Penumbra. Si un ZIP contient plusieurs PMP, choisis celui à convertir dès l’ouverture ou sélectionne-le directement dans la bibliothèque.
 6. **Essayer en jeu, en bougeant.** Si tu vois un défaut, clique sur **J’ai vu un défaut en jeu** à l’accueil : ton travail reprend là où tu l’avais laissé.
@@ -54,14 +54,11 @@ Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur do
 
 Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sélectionne la variante que tu préfères. Coche les formes FluxHD2 que tu utilises, puis clique sur **Convertir**.
 
-## Corriger un défaut
+## Retoucher la tenue
 
-**Mode simple.** Clique sur **Quelque chose ne va pas**, puis sur l’endroit, et choisis la phrase qui lui correspond. Lalaweave montre plusieurs versions et tu choisis la meilleure image.
+**Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Mode avancé.** Douze outils, dont le nom dit ce qu’ils font :
-
-
-Tout peut être annulé. Tes corrections valent pour les trois formes de poitrine.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les formes de poitrine.
 
 ## Comment ça marche
 
@@ -69,8 +66,7 @@ Tout peut être annulé. Tes corrections valent pour les trois formes de poitrin
 2. **Faire correspondre les deux corps.** Chaque point du corps Hyur reçoit son équivalent sur le corps de ta Lalafelle.
 3. **Déplacer le tissu.** Le tissu près du corps suit le corps. Le tissu ample, comme une jupe, garde son tombé. Les bijoux et les boucles restent rigides.
 4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps de ta Lalafelle.
-5. **Contrôler et réparer.** Lalaweave cherche la peau qui traverse, les vêtements qui se croisent, le tissu froissé et les bas qui passent sous les pieds, puis corrige ce qu’il peut.
-6. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
+5. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
 
 Tout se passe sur ton ordinateur. Lalaweave n’envoie rien sur Internet ; le lien de contact ouvre seulement ton navigateur.
 
@@ -78,7 +74,7 @@ Tout se passe sur ton ordinateur. Lalaweave n’envoie rien sur Internet ; le li
 
 - Uniquement les tenues pour Hyur féminin, et uniquement vers ta Lalafelle avec FluxHD2.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont, y compris les vestes qu’un mod range à un de ces emplacements.
-- Le contrôle se fait au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
+- L’aperçu montre une pose au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
 - Les chaussures à talons peuvent demander des corrections à la main.
 - Les tenues avec beaucoup de couches ou de petites pièces demandent souvent des corrections à la main.
 
