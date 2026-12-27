@@ -25,9 +25,9 @@ Lalaweave fits Final Fantasy XIV outfits made for **female Hyur** onto the **Flu
 
 - Final Fantasy XIV and [Penumbra](https://github.com/xivdev/Penumbra).
 - The **FluxHD2** Lalafell body, installed in Penumbra.
-- The body your outfit was made for, installed in Penumbra: **Rue+**, **YAB+**, **Tre+** or **Bibo+**.
+- The body your outfit was made for, installed in Penumbra: **Rue+**, **YAB+**, **Tre+**, **Bibo+** or **Neolithe**.
 
-Lalaweave contains none of these. It recognises them by the name of their folder in your Penumbra mod folder, so keep words such as `FluxHD2`, `Rue+`, `YAB+`, `Tre+` or `Bibo+` in those names.
+Lalaweave contains none of these. It recognises them by the name of their folder in your Penumbra mod folder, so keep words such as `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` or `Neolithe` in those names.
 
 ## Install
 

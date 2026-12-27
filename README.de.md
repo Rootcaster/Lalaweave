@@ -25,9 +25,9 @@ Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche Hyuran** an den Körp
 
 - Final Fantasy XIV und [Penumbra](https://github.com/xivdev/Penumbra).
 - Den Lalafell-Körper **FluxHD2**, in Penumbra installiert.
-- Den Körper, für den das Outfit gemacht wurde, in Penumbra installiert: **Rue+**, **YAB+**, **Tre+** oder **Bibo+**.
+- Den Körper, für den das Outfit gemacht wurde, in Penumbra installiert: **Rue+**, **YAB+**, **Tre+**, **Bibo+** oder **Neolithe**.
 
-Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners in deinem Penumbra-Mod-Ordner. Lass deshalb `FluxHD2`, `Rue+`, `YAB+`, `Tre+` oder `Bibo+` in diesen Namen stehen.
+Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners in deinem Penumbra-Mod-Ordner. Lass deshalb `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` oder `Neolithe` in diesen Namen stehen.
 
 ## Installation
 

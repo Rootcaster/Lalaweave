@@ -28,13 +28,13 @@ def carriers(g):
     return g.get('Containers') if g.get('Type') == 'Combining' and g.get('Containers') else g.get('Options') or []
 
 
-def _words(o): return re.sub(r'non[- ]?buff', '', f"{o['group'].get('Name') or ''} {o['title']}".lower())
+def _words(o): return re.sub(r'non[- ]?buff', '', f"{o['group'].get('Name') or ''} {o['title']}".lower().replace("néolithe", "neolithe"))
 def _style(o):
     """What is left of the name of a variant without the body and the size: two variants of one garment give the same text."""
-    return re.sub(r'[\W_]+', '', re.sub(r'\b(tre|yab|rue|bibo)\b|\b(x-?)?(small|medium|large)\b|\b(xs|s|m|l|xl)\b|\byiggles?\b', ' ', _words(o)))
+    return re.sub(r'[\W_]+', '', re.sub(r'\b(tre|yab|rue|bibo|neolithe)\b|\b(x-?)?(small|medium|large)\b|\b(xs|s|m|l|xl)\b|\byiggles?\b', ' ', _words(o)))
 def top_rank(o, families=()):
     """How promising a top is (lowest first), from full conversions of nine mods. families: installed bodies, if known."""
-    n = _words(o); f = next((f for f in ('tre', 'yab', 'rue', 'bibo') if re.search(rf'\b{f}\b', n)), ''); s = next((k for k, m in (('x', r'\b(x-?large|x-?small|xl|xs)\b'), ('m', r'\b(medium|m)\b'), ('s', r'\b(small|s)\b'), ('l', r'\b(large|l)\b')) if re.search(m, n)), '')
+    n = _words(o); f = next((f for f in ('tre', 'yab', 'rue', 'bibo', 'neolithe') if re.search(rf'\b{f}\b', n)), ''); s = next((k for k, m in (('x', r'\b(x-?large|x-?small|xl|xs)\b'), ('m', r'\b(medium|m)\b'), ('s', r'\b(small|s)\b'), ('l', r'\b(large|l)\b')) if re.search(m, n)), '')
     r = {('tre', 's'): 0, ('yab', 'm'): 1, ('rue', 'm'): 2, ('tre', 'm'): 3}.get((f, s), dict(m=4, s=5, l=6).get(s, 7))
     return r + 20 * bool(re.search(r'buff|bimbo|lava|uranus|omoi', n)) + 10 * bool(families and f and f not in families) + .5 * ('yiggle' in n)
 
@@ -65,7 +65,16 @@ class Pack:
             pm = pmp_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
             if member is not None and member not in pm: raise ValueError(txt('This file no longer contains “{name}”.', name=member))
-            self.inside = pm; preference = ('rue', 'yab', 'tre', 'bibo'); n = min(pm, key=lambda n: next((i for i, m in enumerate(preference) if m in Path(n).name.lower() and 'lava' not in n.lower()), 9)) if member is None else member; self.internal = n
+            self.inside = pm
+            preference = ('rue', 'yab', 'tre', 'bibo', 'neolithe')
+            if member is None and bodies.installed() == {'neolithe'}:
+                preference = ('neolithe',) + preference[:-1]
+            def priority(name):
+                stem = Path(name).name.casefold().replace('é', 'e')
+                return next((i for i, family in enumerate(preference)
+                             if family in stem and 'lava' not in stem), len(preference))
+            n = min(pm, key=priority) if member is None else member
+            self.internal = n
             with z: z = ZipFile(io.BytesIO(z.read(n)))
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json')
         if self.meta.get('FileVersion') == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
@@ -109,7 +118,10 @@ class Pack:
                 M += [m for m in o.get('Manipulations') or [] if m.get('Type') in ('Imc', 'Eqp')]
             if not any(g.get('Type') == 'Imc' for g in self.groups): self.groups = self.groups + [g for g in p.groups if g.get('Type') == 'Imc' and ((g.get('Identifier') or {}).get('EquipSlot'), int((g.get('Identifier') or {}).get('PrimaryId') or 0)) in places]
             wanted -= done
-        if any(not re.search(r'_[a-z]\.mtrl$', m) for m in wanted): self.notice.append(txt('Textures are missing from this pack: the outfit would be invisible in game. Also install and enable the original mod it is based on.'))
+        needs_base = not own and not best and re.search(
+            r'original mod is (?:needed|required) for (?:the )?materials and textures',
+            self.meta.get('Description') or '', re.I)
+        if needs_base or any(not re.search(r'_[a-z]\.mtrl$', m) for m in wanted): self.notice.append(txt('Textures are missing from this pack: the outfit would be invisible in game. Also install and enable the original mod it is based on.'))
 
     def provided_paths(self, end): return {norm(k) for o in [self.problem] + [o for g in self.groups for o in carriers(g)] for k in (o.get('Files') or {}) if norm(k).endswith(end)}
     def read(self, n):
@@ -142,8 +154,41 @@ class Pack:
         g = o['group']; same = [x for l in self.options.values() for x in l if x['option'] is o['option']]
         if g.get('Type') != 'Single' or len(same) != 1 or any(norm(k) == o['entry_path'] for k in (self.problem.get('Files') or {})): return None
         return next((x for x in g['Options'] if not any(x.get(k) for k in ('Files', 'FileSwaps', 'Manipulations'))), None)
-    def region_of(self):
-        t = (self.title + ' ' + self.pack_path.name + ' ' + (self.internal or '')).lower(); return next((f for f, m in (('Rue+', 'rue'), ('YAB+', 'yab'), ('Tre+', 'tre+'), ('Bibo+', 'bibo')) if m in t), None)
+    def combined_hips(self, choice):
+        """Some one-piece outfits encode both sizes on the top slot."""
+        if 'top' not in choice or 'dwn' in choice: return None
+        words = _words(self.options['top'][choice['top']])
+        match = re.search(r'\bhips\s+(s|small|m|medium|l|large)\b', words)
+        if not match: return None
+        size = {'s': 'small', 'm': 'medium', 'l': 'large'}[match[1][0]]
+        return size, 'neobelly' in words
+
+    def variant_family(self, slot, index):
+        words = _words(self.options[slot][index])
+        if re.search(r'\b(neolithe|neobelly)\b', words):
+            return 'Neolithe'
+        for name in ('Rue+', 'YAB+', 'Tre+', 'Bibo+'):
+            if re.search(rf'\b{name[:-1].lower()}\b', words):
+                return name
+        return None
+
+    def region_of(self, choice=None):
+        for slot, index in (choice or {}).items():
+            variant = self.variant_family(slot, index)
+            if variant == 'Neolithe':
+                return variant
+        if 'neolithe' in (self.internal or self.pack_path.name).lower().replace('é','e'):
+            return 'Neolithe'
+        # Body-only conversions often label their standard meshes by size alone.
+        # A credit by itself is insufficient, especially in multi-body packs.
+        description = (getattr(self, 'meta', {}).get('Description') or '').casefold().replace('é', 'e')
+        if 'neolithe' in description:
+            families = {self.variant_family(slot, i) for slot, options in self.options.items()
+                        for i in range(len(options))}
+            declared = re.search(r'(?m)^[ \t]*port for neolithe[+.]?[ \t]*\r?$', description)
+            if families - {None} == {'Neolithe'} or (declared and not families - {None}):
+                return 'Neolithe'
+        t = (self.title + ' ' + self.pack_path.name + ' ' + (self.internal or '')).lower().replace('é','e'); return next((f for f, m in (('Neolithe', 'neolithe'), ('Rue+', 'rue'), ('YAB+', 'yab'), ('Tre+', 'tre+'), ('Bibo+', 'bibo')) if m in t), None)
     def garments(self, place):
         """One number per variant: the same number is the same garment made for another body, another number is a different garment
         (jacket only, jacket and top...). The most complete garment is number 0."""
@@ -159,12 +204,21 @@ class Pack:
     def suggest(self, place):
         """Suggested variant: the most complete garment, then the most promising top, then medium size, short nails, no muscles, preferably the body of the pack."""
         c = self.options[place]; full = [i for i, g in enumerate(self.garments(place)) if g == 0]
-        if place == 'top': k = bodies.installed(); return min(full, key=lambda i: top_rank(c[i], k))
+        if place == 'top':
+            k = bodies.installed()
+            def rank(i):
+                score = top_rank(c[i], k)
+                # Combined models may specify both hip and chest sizes.
+                words = _words(c[i])
+                hips_m = re.search(r'\bhips (?:m|medium)\b', words)
+                chest_m = re.search(r'-\s*(?:chest )?(?:m|medium)\b', words)
+                return score, not (hips_m and chest_m)
+            return min(full, key=rank)
         if place in JEWELS and 'top' in self.options and (j := self.with_top(place, self.suggest('top'))) is not None: return j
         family = (self.region_of() or 'rue').rstrip('+').lower()
         def score(o):
             n = ' ' + o['title'].lower() + ' '; v = 0
-            if place == 'dwn': v -= 3 * bool(re.search(r'w\.?c|medium', n)); v += 2 * ('small butt' in n)
+            if place == 'dwn': v -= 3 * bool(re.search(r'w\.?c|medium|\bm\b', n)); v += 2 * ('small butt' in n)
             if place == 'glv': v -= 3 * ('short' in n)
             return v + 4 * ('buff' in n) + 3 * ('yiggle' in n or 'lava' in n or 'bimbo' in n) - 2 * (family in n)
         return min(full, key=lambda i: score(c[i]))

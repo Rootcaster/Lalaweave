@@ -81,6 +81,33 @@ def _source_models(folder):
     return primary
 
 
+def _neolithe_models(folder):
+    """Resolve Penumbra game paths to the renamed meshes in Neolithe v4 packs."""
+    try:
+        meta = json.loads((folder / 'meta.json').read_text(encoding='utf-8-sig'))
+    except (OSError, ValueError):
+        return []
+    root = folder.resolve()
+    models = {}
+    groups = list(meta.get('Groups') or [])
+    for group in [dict(Options=[meta.get('DefaultData') or {}]), *groups]:
+        for option in group.get('Options') or []:
+            for key, value in (option.get('Files') or {}).items():
+                match = re.fullmatch(r'chara/equipment/e(0000|0279)/model/c0201e\1_(top|dwn|glv|sho)\.mdl', key.replace(chr(92), '/').lower())
+                if not match or not isinstance(value, str): continue
+                path = (root / value.replace(chr(92), '/')).resolve()
+                if not path.is_relative_to(root) or path.suffix.lower() != '.mdl' or not path.is_file(): continue
+                slot = match[2]
+                title = option.get('Name') or path.stem
+                if title.lower() in ('sfw m', 'm'): title = 'SFW Medium' if title.lower() == 'sfw m' else 'Medium'
+                if slot == 'dwn':
+                    title = path.parent.name.split(' - ')[0] + ' · ' + title
+                models.setdefault((slot, match[1]), {})[path] = title
+    if ('top', '0000') not in models: return []
+    return [(path, slot, title) for slot in PLACES
+            for path, title in (models.get((slot, '0000')) or models.get((slot, '0279'), {})).items()]
+
+
 def run_setup(mods, game_dir, say=print):
     """Copy what is needed from the bodies installed on the user's computer into app_data/. Nothing is shipped with the program."""
     given = bool(str(mods).strip()); mods = Path(mods); DATA.mkdir(parents=True, exist_ok=True); sqpack.ROOT = str(Path(game_dir) / 'game/sqpack/ffxiv') + '/'; sqpack._idx.clear()
@@ -103,12 +130,13 @@ def run_setup(mods, game_dir, say=print):
     (c / 'dwn.mdl').write_bytes(pick_one('/closed/', 'c1201e0000_dwn')); (c / 'glv.mdl').write_bytes(pick_one('c1201e0000_glv')); (c / 'sho.mdl').write_bytes(pick_one('c1201e0000_sho'))
     say('FluxHD2 : ' + flux.name)
     s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; n = 0
-    for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*'))):
+    for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*')), ('Neolithe', ('*[Nn][eéEÉ]olithe*',))):
         for d in dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True)):
-            fs = _source_models(d)
+            fs = (_neolithe_models(d) if family == 'Neolithe' else
+                  [(f, f.stem[-3:], None) for f in _source_models(d)])
             if not fs: continue
-            for f in fs:
-                pl = f.stem[-3:]; b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
+            for f, pl, option_name in fs:
+                b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
                 if pl not in PLACES or h in seen: continue
                 seen[h] = 1
                 try: p = read_skin(b, r'b0001_bibo\.mtrl$')
@@ -116,15 +144,15 @@ def run_setup(mods, game_dir, say=print):
                 if p is None or len(p['P']) < 800: continue
                 geo_h = hashlib.md5(np.round(p['P'], 4).tobytes()).hexdigest()[:10]
                 if geo_h in seen: continue
-                seen[geo_h] = 1; title = f.parts[-6] if 'chara' in f.parts else pl; title = title if title.lower() != 'common' else pl
-                title = f.parts[f.parts.index('chara') - 1] if 'chara' in f.parts else f'{pl} {f.parent.name}'
+                seen[geo_h] = 1
+                title = option_name or (f.parts[f.parts.index('chara') - 1] if 'chara' in f.parts else f'{pl} {f.parent.name}')
                 suffix = '_e0279' if f.stem.startswith('c0201e0279_') else ''
                 name = f'{pl}_{family}_{geo_h}{suffix}'
                 _save(s / (name + '.npz'), p)
                 (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
             if family != 'YAB+' or any(x.name.startswith('dwn_YAB+') for x in s.iterdir()): break
-    if not n: raise ValueError(txt('No female Hyur body (Rue+, YAB+, Tre+ or Bibo+) was found in this folder.'))
+    if not n: raise ValueError(txt('No female Hyur body (Rue+, YAB+, Tre+, Bibo+ or Neolithe) was found in this folder.'))
     (DATA / 'ready.json').write_text(json.dumps(dict(bodies=n, flux=flux.name), ensure_ascii=False), encoding='utf-8'); say(txt('{n} bodies ready', n=n)); return n
 
 
@@ -157,9 +185,12 @@ class Catalogue:
             self.c[key] = data
         return key
 
-    def choose(self, place, skin=None, family=None, *, unused=False):
+    def choose(self, place, skin=None, family=None, *, unused=False, hips=None):
         """Installed body closest to the skin shipped with the mod (compares shapes, not names)."""
         c = [f for f in self.f if f.name.startswith(place)]
+        # Keep the additional variants out of unrelated conversions and their cache keys.
+        preferred = [f for f in c if ('_Neolithe_' in f.name) == (family == 'Neolithe')]
+        c = preferred or c
         # Preserve existing fits when a standard reference is available.
         c = [f for f in c if not f.stem.endswith('_e0279')] or c
         if not c:
@@ -168,7 +199,17 @@ class Catalogue:
                 if reference is not None: return reference, None
             raise ValueError(txt('Missing Hyur reference ({slot}). Check your game and Penumbra folders, then run Prepare again with a complete body installed.', slot=place))
         if skin is None:
-            r = [f for f in c if family and f'_{family}_' in f.name] or c; return next((f for f in r if 'medium' in self.title(f).lower() or 'crushers - a' in self.title(f).lower()), r[0]), None
+            r = [f for f in c if family and f'_{family}_' in f.name] or c
+            if '_Neolithe_' in r[0].name:
+                if place == 'dwn' and hips:
+                    size, belly = hips
+                    group = 'neobelly legs' if belly else 'default legs'
+                    wanted = f'{group} · sfw {size}'
+                    match = next((f for f in r if self.title(f).lower().endswith(wanted)), None)
+                    if match is not None: return match, None
+                defaults = ('sfw medium', 'short nails', 'default')
+                return next((f for f in r if self.title(f).lower().endswith(defaults)), r[0]), None
+            return next((f for f in r if 'medium' in self.title(f).lower() or 'crushers - a' in self.title(f).lower()), r[0]), None
         q = skin['P'][:: max(1, len(skin['P']) // 700)]
         def score(f):
             known = f in self.c; P = self.read_data(f)['P']

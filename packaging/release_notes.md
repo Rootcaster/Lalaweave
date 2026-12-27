@@ -1,25 +1,25 @@
-# Patch notes · 1.0.0-beta.7
+# Patch notes · 1.0.0-beta.8
 
 ## English
 
-- **Already installed?** Open Settings and click **Prepare** again to index the Bibo+ hands and feet.
-- Outfits with gloves or shoes can now use Bibo+ alone. Alternate e0279 models are used only when standard references are missing.
-- Fixed a crash when converting outfits such as Daybreak with an incomplete Hyur reference catalogue. For slots the outfit does not replace, Lalaweave can use the corresponding model from your local game installation.
-- If a required reference is missing, the message identifies the slot. Check the game and Penumbra folders, install a complete compatible body and run Prepare again.
+- **Neolithe support.** Install Neolithe (ALL IN ONE) in Penumbra and keep FluxHD2 installed. Open Settings and click **Prepare** again to index the new references.
+- Lalaweave reads renamed models from the pack metadata, recognises Neolithe variants and uses hip sizes on one-piece outfits, including Neobelly. ZIP archives with multiple outfits still let you select the PMP.
+- Tested exports for Cute ASF, Jaded, Gorgon, Paleo and The Chase. Gorgon and Paleo require the original mods for materials and textures.
+- **Known limitation.** In The Chase, Default nails has no effect after the hand replacement. Painted nails still works. In-game appearance and animations remain unverified.
 
 ## Français
 
-- **Déjà installé ?** Ouvre les réglages et clique de nouveau sur **Préparer** pour indexer les mains et les pieds de Bibo+.
-- Les tenues avec gants ou chaussures fonctionnent désormais avec Bibo+ seul. Les modèles e0279 servent de secours quand les références standard manquent.
-- Correction d’un plantage lors de la conversion de tenues comme Daybreak avec un catalogue Hyur incomplet. Pour les emplacements que la tenue ne remplace pas, Lalaweave peut utiliser le modèle correspondant de ton installation du jeu.
-- Si une référence indispensable manque, le message indique l’emplacement concerné. Vérifie les dossiers du jeu et de Penumbra, installe un corps compatible complet et relance la préparation.
+- **Prise en charge de Neolithe.** Installe Neolithe (ALL IN ONE) dans Penumbra et garde FluxHD2 installé. Ouvre les Réglages et clique à nouveau sur **Préparer** pour indexer les nouvelles références.
+- Lalaweave retrouve les modèles renommés grâce aux métadonnées, reconnaît les variantes Neolithe et lit la taille des hanches sur les tenues d’une seule pièce, y compris Neobelly. Si un ZIP contient plusieurs PMP, sélectionne la version souhaitée.
+- Exports testés avec Cute ASF, Jaded, Gorgon, Paleo et The Chase. Gorgon et Paleo nécessitent les mods originaux pour les matériaux et les textures.
+- **Limite connue.** Dans The Chase, Default nails reste sans effet après le remplacement des mains. Painted nails fonctionne. Le rendu et les animations en jeu restent à vérifier.
 
 ## Deutsch
 
-- **Schon installiert?** Öffne die Einstellungen und klicke erneut auf **Vorbereiten**, um die Hände und Füße von Bibo+ zu erfassen.
-- Outfits mit Handschuhen oder Schuhen funktionieren jetzt mit Bibo+ allein. Die e0279-Modelle werden nur bei fehlenden Standardreferenzen verwendet.
-- Ein Absturz bei der Konvertierung von Outfits wie Daybreak mit einem unvollständigen Hyur-Katalog wurde behoben. Für nicht belegte Ausrüstungsplätze kann Lalaweave das entsprechende Modell aus deiner lokalen Spielinstallation verwenden.
-- Fehlt eine erforderliche Referenz, nennt die Meldung den betroffenen Platz. Prüfe die Spiel- und Penumbra-Ordner, installiere einen vollständigen kompatiblen Körper und starte die Vorbereitung erneut.
+- **Neolithe wird unterstützt.** Installiere Neolithe (ALL IN ONE) in Penumbra und behalte FluxHD2. Öffne die Einstellungen und klicke erneut auf **Vorbereiten**, um die neuen Referenzen zu erfassen.
+- Lalaweave erkennt umbenannte Modelle anhand der Metadaten, erkennt Neolithe-Varianten und berücksichtigt bei Einteilern die Hüftgröße, einschließlich Neobelly. Bei ZIP-Dateien mit mehreren PMP-Dateien kannst du die gewünschte Variante auswählen.
+- Exporte mit Cute ASF, Jaded, Gorgon, Paleo und The Chase getestet. Gorgon und Paleo benötigen die Originalmods für Materialien und Texturen.
+- **Bekannte Einschränkung.** Bei The Chase hat Default nails nach dem Austausch der Hände keine Wirkung. Painted nails funktioniert weiterhin. Darstellung und Animationen im Spiel wurden noch nicht geprüft.
 
 ## Download · Téléchargement
 

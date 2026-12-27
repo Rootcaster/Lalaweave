@@ -104,7 +104,7 @@ TEXTS = {
     'Time left ≈ {left}    ·    Estimated finish {end}': ('Temps restant ≈ {left}    ·    Fin estimée à {end}', 'Verbleibend ≈ {left}    ·    Ende ca. {end}'),
 
     'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only. Before you start, it has to read the bodies installed on your computer. This only happens once, and nothing is sent over the internet.': ('Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2. Avant de commencer, il doit lire les corps installés sur ton ordinateur. Cela n’arrive qu’une fois, et rien n’est envoyé sur Internet.', 'Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an. Vorher muss es die auf deinem Computer installierten Körper einlesen. Das geschieht nur einmal, und es wird nichts ins Internet gesendet.'),
-    '<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+)': ('<b>Dossier de tes mods Penumbra</b> (il doit contenir FluxHD2 et au moins un corps parmi Rue+, YAB+, Tre+ et Bibo+)', '<b>Dein Penumbra-Mod-Ordner</b> (er muss FluxHD2 und mindestens einen dieser Körper enthalten: Rue+, YAB+, Tre+, Bibo+)'),
+    '<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe)': ('<b>Dossier de tes mods Penumbra</b> (il doit contenir FluxHD2 et au moins un corps parmi Rue+, YAB+, Tre+, Bibo+ et Neolithe)', '<b>Dein Penumbra-Mod-Ordner</b> (er muss FluxHD2 und mindestens einen dieser Körper enthalten: Rue+, YAB+, Tre+, Bibo+, Neolithe)'),
     'Penumbra mod folder': ('Dossier des mods Penumbra', 'Penumbra-Mod-Ordner'),
     '<b>Game folder</b> (the one that contains “game”)': ('<b>Dossier du jeu</b> (celui qui contient « game »)', '<b>Spielordner</b> (der Ordner, der „game“ enthält)'),
     'Final Fantasy XIV folder': ('Dossier de Final Fantasy XIV', 'Final-Fantasy-XIV-Ordner'),
@@ -118,7 +118,7 @@ TEXTS = {
     'The game folder does not contain the expected skeletons.': ('Le dossier du jeu ne contient pas les squelettes attendus.', 'Der Spielordner enthält nicht die erwarteten Skelette.'),
     'FluxHD2 is not installed in this Penumbra mod folder.': ('FluxHD2 n’est pas installé dans ce dossier de mods Penumbra.', 'FluxHD2 ist in diesem Penumbra-Mod-Ordner nicht installiert.'),
     'FluxHD2 is incomplete: {what}': ('FluxHD2 est incomplet : {what}', 'FluxHD2 ist unvollständig: {what}'),
-    'No female Hyur body (Rue+, YAB+, Tre+ or Bibo+) was found in this folder.': ('Aucun corps Hyur féminin (Rue+, YAB+, Tre+ ou Bibo+) trouvé dans ce dossier.', 'In diesem Ordner wurde kein weiblicher Hyuran-Körper (Rue+, YAB+, Tre+ oder Bibo+) gefunden.'),
+    'No female Hyur body (Rue+, YAB+, Tre+, Bibo+ or Neolithe) was found in this folder.': ('Aucun corps Hyur féminin (Rue+, YAB+, Tre+, Bibo+ ou Neolithe) trouvé dans ce dossier.', 'In diesem Ordner wurde kein weiblicher Hyuran-Körper (Rue+, YAB+, Tre+, Bibo+ oder Neolithe) gefunden.'),
     'Choose a mod': ('Choisir un mod', 'Mod auswählen'),
     'Penumbra mods (*.pmp *.zip *.PMP *.ZIP)': ('Mods Penumbra (*.pmp *.zip *.PMP *.ZIP)', 'Penumbra-Mods (*.pmp *.zip *.PMP *.ZIP)'),
     'Absent from this model': ('Absent de cette variante', 'In dieser Variante nicht vorhanden'),

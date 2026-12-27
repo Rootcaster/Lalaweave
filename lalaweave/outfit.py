@@ -53,7 +53,7 @@ TARGET_SLOTS = ('top', 'dwn', 'glv', 'sho')
 class Outfit:
     """Everything that depends on the pack and the chosen variants, before any edit."""
     def __init__(self, pack, choice, say=lambda x: None):
-        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; cat = bodies.Catalogue(); family = pack.region_of()
+        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; cat = bodies.Catalogue(); family = pack.region_of(self.choice)
         for pl in PLACES + JEWELS:
             if pl not in self.choice: continue
             b = pack.raw_model(pack.options[pl][self.choice[pl]]); ms, info = mdl.read(b); self.raw_models[pl] = (ms, info); self.skins[pl] = bodies.read_skin(b, r'b0001_(?!.*(pube|finger|claw|pierc|nail|bra)).*\.mtrl$')
@@ -65,7 +65,14 @@ class Outfit:
         if not self.part_list: raise ValueError(txt('These variants contain no fabric to convert.'))
         rename_part(self.part_list); self.bodies = {}; notes = []
         for pl in PLACES:
-            skin = self.skins.get(pl); f, e = cat.choose(pl, skin if skin is not None and len(skin['P']) > 60 else None, family, unused=pl not in self.choice); self.bodies[pl] = f
+            skin = self.skins.get(pl)
+            source = family
+            if pl in self.choice and family == 'Neolithe':
+                source = pack.variant_family(pl, self.choice[pl]) or family
+            f, e = cat.choose(pl, skin if skin is not None and len(skin['P']) > 60 else None,
+                              source, unused=pl not in self.choice,
+                              hips=pack.combined_hips(self.choice) if pl == 'dwn' and source == 'Neolithe' else None)
+            self.bodies[pl] = f
             if pl == 'top' and family is None: family = f.name.split('_')[1]
             if e is not None: notes.append((pl, cat.title(f), e))
         self.recognised = notes; say(txt('Body recognised: {bodies}', bodies=', '.join(sorted({n.split(' · ')[0] for _, n, _ in notes}))) if notes else txt('Assumed body: {bodies}', bodies=family or 'Rue+')); self.cat = cat; src = [cat.read_data(self.bodies[p]) for p in PLACES]

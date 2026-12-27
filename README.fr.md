@@ -25,9 +25,9 @@ Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** �
 
 - Final Fantasy XIV et [Penumbra](https://github.com/xivdev/Penumbra).
 - Le corps **FluxHD2** pour ta Lalafelle, installé dans Penumbra.
-- Le corps pour lequel ta tenue a été faite, installé dans Penumbra : **Rue+**, **YAB+**, **Tre+** ou **Bibo+**.
+- Le corps pour lequel ta tenue a été faite, installé dans Penumbra : **Rue+**, **YAB+**, **Tre+**, **Bibo+** ou **Neolithe**.
 
-Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur dossier parmi tes mods Penumbra : garde donc `FluxHD2`, `Rue+`, `YAB+`, `Tre+` ou `Bibo+` dans ces noms.
+Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur dossier parmi tes mods Penumbra : garde donc `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` ou `Neolithe` dans ces noms.
 
 ## Installer
 
