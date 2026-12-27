@@ -153,5 +153,11 @@ class Checks(unittest.TestCase):
         with patch('lalaweave.textures._from_game', lambda p: None):
             t = textures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(textures.dress(p, dict(top=0), part))
 
+    def test_patch_notes_of_this_version(self):
+        """Every version comes with its own patch notes, in the three languages: GitHub shows them on the release page."""
+        from lalaweave import config
+        s = (Path(__file__).parent / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}')
+        for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+
 
 if __name__ == '__main__': unittest.main()

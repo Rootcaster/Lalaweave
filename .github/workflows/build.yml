@@ -61,6 +61,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: {path: f, merge-multiple: true}
+      - name: Patch notes match the tag
+        run: test "$(head -1 packaging/release_notes.md)" = "# Patch notes · ${GITHUB_REF_NAME#v}"
       - run: |
           cd f && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" * --prerelease --title "Lalaweave ${GITHUB_REF_NAME#v}" --notes-file ../packaging/release_notes.md

@@ -3,7 +3,7 @@ import json, os, re, time
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 import numpy as np
-from . import config, checks, bodies, geo, mdl, opacity, tools
+from . import fit_lower, config, checks, bodies, geo, mdl, opacity, tools
 from .bodies import SHAPES
 from .pack import Pack
 from .outfit import SKIN, Outfit
@@ -240,6 +240,7 @@ def model(s, place, shape_name):
         if k == 0 or p.id not in weights: weights[p.id] = _follow_body(T, p, shape_name, x, known)
         names, W = weights[p.id]; n.set_weights(names, W[q]); n.subs = [(a, c, [_heel(t) for t in at]) for a, c, at in m.subs]; out.append(n)
     _rot.clear(); skin = T.skins.get(place)
+    garment_count = len(out)
     if skin is not None:
         Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place)
         for pl in bodies.PLACES:
@@ -256,6 +257,8 @@ def model(s, place, shape_name):
                 if not len(m.tris): continue
                 m = mdl.compact(m); m.mat = '/' + m.mat.split('/')[-1]; out.append(m)
     if not out: raise ValueError(txt('There is nothing to write for this part.'))
+    if place == "dwn":
+        fit_lower.stabilise(out[:garment_count], out[garment_count:])
     return mdl.write(out, bb)
 
 

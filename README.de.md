@@ -1,6 +1,6 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.2
+# Lalaweave 1.0.0-beta.3
 
 Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst Fehlalarme für die aktuelle Form ausblenden und in der Diagnose wieder einblenden. Deine Auswahl wird im Projekt gespeichert.
 
@@ -8,7 +8,7 @@ Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst Fehlal
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
-[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 2 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.2) · [Quellcode der mehrsprachigen Website](docs/)
+[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 3 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.3) · [Quellcode der mehrsprachigen Website](docs/)
 
 Linux · `./Lalaweave.sh`
 

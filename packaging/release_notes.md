@@ -1,25 +1,31 @@
-# Lalaweave 1.0.0-beta.2
+# Patch notes · 1.0.0-beta.3
 
-## Nouveautés de la bêta 2
+## English
 
-- **Bibliothèque** — Chaque PMP d’un ZIP apparaît séparément dans les résultats de recherche. À l’ouverture d’un ZIP contenant plusieurs PMP, tu peux choisir celui à utiliser sans extraire les fichiers.
-- **Diagnostic** — Le bouton « Faux positif » masque une alerte sans modifier la tenue. Le projet conserve ce choix pour la forme affichée. Tu peux rétablir les alertes masquées depuis le diagnostic.
+- **Tight-fitting bottoms**: skin should no longer show through the fabric when the character moves. When Lalaweave recognises a compatible tight-fitting bottom, the export makes the fabric and the skin follow the same movements and leaves a little more room between them.
+- The correction is automatic and leaves other cuts unchanged. **To get it on an outfit you have already converted, open its project and export it again.**
 
-## Installation et compatibilité
+This is still a beta: look at the result in game, in motion. For now, Lalaweave only adapts outfits made for female Hyur to female Lalafell using FluxHD2.
 
-**Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
+## Français
 
-Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
+- **Bas ajustés** : la peau ne devrait plus dépasser du tissu quand le personnage bouge. Quand Lalaweave reconnaît un bas ajusté compatible, l’export fait suivre les mêmes mouvements au tissu et à la peau, et laisse un peu plus de marge entre les deux.
+- La correction est automatique et laisse les autres coupes inchangées. **Pour en profiter sur une tenue déjà convertie, ouvre son projet et exporte-la à nouveau.**
 
-**Windows x64** — Téléchargez `Lalaweave.exe` et lancez-le.
+C’est toujours une bêta : regarde le résultat en jeu, en mouvement. Pour le moment, Lalaweave adapte uniquement les tenues Hyur féminin aux Lalafelles utilisant FluxHD2.
 
-**Linux x86_64** — Choisissez un seul format.
+## Deutsch
 
-- AppImage — `chmod +x Lalaweave-x86_64.AppImage && ./Lalaweave-x86_64.AppImage`
-- Flatpak — `flatpak install --user ./Lalaweave.flatpak` puis `flatpak run io.github.rootcaster.Lalaweave`
+- **Eng anliegende Unterteile**: Die Haut sollte nicht mehr durch den Stoff ragen, wenn sich die Figur bewegt. Erkennt Lalaweave ein passendes eng anliegendes Unterteil, folgen Stoff und Haut beim Export denselben Bewegungen, mit etwas mehr Abstand dazwischen.
+- Die Korrektur läuft automatisch und lässt andere Schnitte unverändert. **Für ein bereits umgewandeltes Outfit öffne das Projekt und exportiere es erneut.**
 
-Au premier démarrage, indiquez les dossiers du jeu et des mods. Aucun fichier du jeu, mod ou projet personnel n’est fourni. La langue de l’interface suit le système (français, anglais ou allemand).
+Dies ist weiterhin eine Beta: Sieh dir das Ergebnis im Spiel und in Bewegung an. Derzeit passt Lalaweave nur Outfits für weibliche Hyur an weibliche Lalafell mit FluxHD2 an.
 
-Cette bêta inclut la bibliothèque locale, la comparaison 3D, les retouches et l’export PMP. Attendez la fin du calcul de l’aperçu avant d’appliquer une correction. Vérifiez le résultat en jeu.
+## Download · Téléchargement
 
-**SHA256SUMS.txt** contient les empreintes des téléchargements. Les archives « Source code » sont destinées au développement.
+- **Windows x64**: `Lalaweave.exe`
+- **Linux x86_64** (AppImage): `chmod +x Lalaweave-x86_64.AppImage && ./Lalaweave-x86_64.AppImage`
+- **Linux x86_64** (Flatpak): `flatpak install --user ./Lalaweave.flatpak`, `flatpak run io.github.rootcaster.Lalaweave`
+- `SHA256SUMS.txt`: checksums · empreintes · Prüfsummen
+
+[English](https://github.com/Rootcaster/Lalaweave/blob/main/README.md) · [Français](https://github.com/Rootcaster/Lalaweave/blob/main/README.fr.md) · [Deutsch](https://github.com/Rootcaster/Lalaweave/blob/main/README.de.md)
