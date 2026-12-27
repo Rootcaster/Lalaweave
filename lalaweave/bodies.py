@@ -2,7 +2,7 @@
 import hashlib, json, re, struct
 from pathlib import Path
 import numpy as np
-from . import geo, hktag, mdl, sqpack
+from . import config, geo, hktag, mdl, sqpack
 from .config import DATA
 from .language import txt
 SHAPES = ('Middy', 'Vanilla', 'Shini'); MENU = ('Vanilla', 'Middy', 'Shini'); menu_order = lambda l: sorted(l, key=lambda f: MENU.index(f) if f in MENU else 9)       # SHAPES: order of the calculations, the first one is the reference. MENU: order shown to the user, the same as in FluxHD2
@@ -124,9 +124,33 @@ class Catalogue:
         if f not in self.c: self.c[f] = _load(f)
         return self.c[f]
     def title(self, f): return f.with_suffix('.txt').read_text(encoding='utf-8')
-    def choose(self, place, skin=None, family=None):
+    def _game_reference(self, place):
+        # Keep the vanilla mesh out of the installed catalogue. Its own cache
+        # key prevents reusing this fit once a modded reference is installed.
+        key = DATA / 'game' / f'{place}_Game_c0201e0000.npz'
+        if key not in self.c:
+            if not sqpack.ROOT:
+                game = config.guess_folders()[1]
+                if not game: return None
+                sqpack.ROOT = str(Path(game) / 'game/sqpack/ffxiv') + '/'
+                sqpack._idx.clear()
+            try:
+                raw = sqpack.read(f'chara/equipment/e0000/model/c0201e0000_{place}.mdl')
+                data = read_skin(raw, r'b0001_a\.mtrl$') if raw else None
+            except (OSError, ValueError, IndexError, struct.error):
+                return None
+            if data is None: return None
+            self.c[key] = data
+        return key
+
+    def choose(self, place, skin=None, family=None, *, unused=False):
         """Installed body closest to the skin shipped with the mod (compares shapes, not names)."""
         c = [f for f in self.f if f.name.startswith(place)]
+        if not c:
+            if unused and self.f:
+                reference = self._game_reference(place)
+                if reference is not None: return reference, None
+            raise ValueError(txt('Missing Hyur reference ({slot}). Check your game and Penumbra folders, then run Prepare again with a complete body installed.', slot=place))
         if skin is None:
             r = [f for f in c if family and f'_{family}_' in f.name] or c; return next((f for f in r if 'medium' in self.title(f).lower() or 'crushers - a' in self.title(f).lower()), r[0]), None
         q = skin['P'][:: max(1, len(skin['P']) // 700)]

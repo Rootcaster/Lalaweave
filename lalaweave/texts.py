@@ -1,5 +1,6 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'Missing Hyur reference ({slot}). Check your game and Penumbra folders, then run Prepare again with a complete body installed.': ('Modèle Hyur manquant ({slot}). Vérifie les dossiers du jeu et de Penumbra, installe un corps complet puis relance « Préparer ».', 'Hyur-Referenz fehlt ({slot}). Prüfe Spiel- und Penumbra-Ordner, installiere einen vollständigen Körper und starte die Vorbereitung erneut.'),
     'Height': ('Hauteur', 'Höhe'),
     'Depth': ('Profondeur', 'Tiefe'),
     'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.': ('Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.', 'Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.'),

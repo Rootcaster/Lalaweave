@@ -65,7 +65,7 @@ class Outfit:
         if not self.part_list: raise ValueError(txt('These variants contain no fabric to convert.'))
         rename_part(self.part_list); self.bodies = {}; notes = []
         for pl in PLACES:
-            skin = self.skins.get(pl); f, e = cat.choose(pl, skin if skin is not None and len(skin['P']) > 60 else None, family); self.bodies[pl] = f
+            skin = self.skins.get(pl); f, e = cat.choose(pl, skin if skin is not None and len(skin['P']) > 60 else None, family, unused=pl not in self.choice); self.bodies[pl] = f
             if pl == 'top' and family is None: family = f.name.split('_')[1]
             if e is not None: notes.append((pl, cat.title(f), e))
         self.recognised = notes; say(txt('Body recognised: {bodies}', bodies=', '.join(sorted({n.split(' · ')[0] for _, n, _ in notes}))) if notes else txt('Assumed body: {bodies}', bodies=family or 'Rue+')); self.cat = cat; src = [cat.read_data(self.bodies[p]) for p in PLACES]
