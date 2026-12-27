@@ -130,7 +130,10 @@ class Catalogue:
         if skin is None:
             r = [f for f in c if family and f'_{family}_' in f.name] or c; return next((f for f in r if 'medium' in self.title(f).lower() or 'crushers - a' in self.title(f).lower()), r[0]), None
         q = skin['P'][:: max(1, len(skin['P']) // 700)]
-        def score(f): return float(np.mean(np.minimum(np.sqrt(geo.d2(q, self.read_data(f)['P']).min(1)), .03)))
+        def score(f):
+            known = f in self.c; P = self.read_data(f)['P']
+            if not known: self.c.pop(f, None)       # dozens of bodies are compared: only the chosen one stays in memory
+            return float(np.mean(np.minimum(np.sqrt(geo.d2(q, P).min(1)), .03)))
         n = {f: score(f) for f in c}; b = min(c, key=lambda f: n[f] + (0 if family and f'_{family}_' in f.name else 5e-5)); return b, n[b]
 
 
@@ -232,7 +235,7 @@ class Field:
             t = np.maximum(np.trace(C, axis1=1, axis2=2), 1e-9); k = np.clip(np.trace(B, axis1=1, axis2=2) / t, .35, 1.)
             lam = (.06 * t + 1e-7)[:, None, None]; J = np.linalg.solve(np.transpose(C + lam * np.eye(3), (0, 2, 1)), np.transpose(B + lam * k[:, None, None] * np.eye(3), (0, 2, 1))).transpose(0, 2, 1)
             return mx + np.einsum('nij,nj->ni', J, q - my) + self.X.mean(0), J
-        x, J = geo.par(f, len(Q), 1200); return (x, J) if want_jacobian else x
+        x, J = geo.par(f, len(Q), 400); return (x, J) if want_jacobian else x
 
 
 def target(shape_name):

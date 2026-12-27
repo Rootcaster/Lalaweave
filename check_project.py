@@ -159,5 +159,12 @@ class Checks(unittest.TestCase):
         s = (Path(__file__).parent / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}')
         for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
 
+    def test_compared_bodies_do_not_stay_in_memory(self):
+        """Dozens of installed bodies are compared with the outfit: none of them may stay loaded, unless it was in use before."""
+        from lalaweave import bodies
+        P = np.random.default_rng(0).random((40, 3)); c = bodies.Catalogue(); c.f = [Path(f'top_Rue+_{i}.npz') for i in range(5)]; c.c = {c.f[1]: dict(P=P + .02)}
+        with patch('lalaweave.bodies._load', lambda f: dict(P=P + .01 * int(f.stem[-1]))): best, error = c.choose('top', dict(P=P))
+        self.assertEqual(best, c.f[0]); self.assertLess(error, 1e-3); self.assertEqual(list(c.c), [c.f[1]])
+
 
 if __name__ == '__main__': unittest.main()
