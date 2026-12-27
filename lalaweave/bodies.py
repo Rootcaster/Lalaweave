@@ -70,6 +70,17 @@ def _load(f):
 
 
 # ---------- preparation (only once)
+def _source_models(folder):
+    primary = sorted(folder.rglob('c0201e0000_*.mdl'))
+    if not any(f.stem.endswith('_top') for f in primary):
+        return []
+    slots = {f.stem[-3:] for f in primary}
+    for slot in ('glv', 'sho'):
+        if slot not in slots:
+            primary.extend(sorted(folder.rglob(f'c0201e0279_{slot}.mdl')))
+    return primary
+
+
 def run_setup(mods, game_dir, say=print):
     """Copy what is needed from the bodies installed on the user's computer into app_data/. Nothing is shipped with the program."""
     given = bool(str(mods).strip()); mods = Path(mods); DATA.mkdir(parents=True, exist_ok=True); sqpack.ROOT = str(Path(game_dir) / 'game/sqpack/ffxiv') + '/'; sqpack._idx.clear()
@@ -94,8 +105,8 @@ def run_setup(mods, game_dir, say=print):
     s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; n = 0
     for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*'))):
         for d in dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True)):
-            fs = sorted(d.rglob('c0201e0000_*.mdl'))
-            if not any(f.stem.endswith('top') for f in fs): continue
+            fs = _source_models(d)
+            if not fs: continue
             for f in fs:
                 pl = f.stem[-3:]; b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
                 if pl not in PLACES or h in seen: continue
@@ -107,7 +118,10 @@ def run_setup(mods, game_dir, say=print):
                 if geo_h in seen: continue
                 seen[geo_h] = 1; title = f.parts[-6] if 'chara' in f.parts else pl; title = title if title.lower() != 'common' else pl
                 title = f.parts[f.parts.index('chara') - 1] if 'chara' in f.parts else f'{pl} {f.parent.name}'
-                _save(s / f'{pl}_{family}_{geo_h}.npz', p); (s / f'{pl}_{family}_{geo_h}.txt').write_text(f'{family} · {title}', encoding='utf-8'); n += 1
+                suffix = '_e0279' if f.stem.startswith('c0201e0279_') else ''
+                name = f'{pl}_{family}_{geo_h}{suffix}'
+                _save(s / (name + '.npz'), p)
+                (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
             if family != 'YAB+' or any(x.name.startswith('dwn_YAB+') for x in s.iterdir()): break
     if not n: raise ValueError(txt('No female Hyur body (Rue+, YAB+, Tre+ or Bibo+) was found in this folder.'))
@@ -146,6 +160,8 @@ class Catalogue:
     def choose(self, place, skin=None, family=None, *, unused=False):
         """Installed body closest to the skin shipped with the mod (compares shapes, not names)."""
         c = [f for f in self.f if f.name.startswith(place)]
+        # Preserve existing fits when a standard reference is available.
+        c = [f for f in c if not f.stem.endswith('_e0279')] or c
         if not c:
             if unused and self.f:
                 reference = self._game_reference(place)

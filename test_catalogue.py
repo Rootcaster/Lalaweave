@@ -42,3 +42,31 @@ class PartialCatalogue(unittest.TestCase):
              patch.object(self.cat, '_game_reference') as game:
             self.assertEqual(self.cat.choose('top', unused=True), (self.cat.f[0], None))
             game.assert_not_called()
+
+    def test_alternate_slots_are_independent(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as root:
+            folder = Path(root)
+            for slot in ('top','dwn','glv','sho'):
+                (folder / f'c0201e0279_{slot}.mdl').touch()
+            self.assertEqual(bodies._source_models(folder), [])
+            (folder / 'c0201e0000_top.mdl').touch()
+            for slot in ('glv','sho'):
+                standard = folder / f'c0201e0000_{slot}.mdl'
+                standard.touch()
+                other = 'sho' if slot == 'glv' else 'glv'
+                self.assertCountEqual([f.name for f in bodies._source_models(folder)],
+                    ['c0201e0000_top.mdl', standard.name, f'c0201e0279_{other}.mdl'])
+                standard.unlink()
+
+    def test_standard_catalogue_preserves_choices(self):
+        import numpy as np
+        std = Path('glv_Rue+_test.npz')
+        alt = Path('glv_Bibo+_test_e0279.npz')
+        self.cat.c = {std: {'P':np.ones((2,3))}, alt: {'P':np.zeros((2,3))}}
+        with patch.object(self.cat, 'title', return_value='Medium'):
+            for skin in (None, self.cat.c[alt]):
+                self.cat.f = [alt, std]
+                self.assertEqual(self.cat.choose('glv', skin, 'Bibo+')[0], std)
+                self.cat.f = [alt]
+                self.assertEqual(self.cat.choose('glv', skin, 'Bibo+')[0], alt)
