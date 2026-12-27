@@ -21,7 +21,7 @@ def drawing(tool, w=150, h=150):
     im = QImage(2 * w + 26, h, QImage.Format_RGB32); im.fill(0xfff0ede8); q = QPainter(im); cam = Camera((0, .29, 0), .66, 18, 10); cP, cT = tube(_body)
     def viewer(P, x, shade=FABRIC, more=()):
         o = [RenderItem(A, B, geo.normals_of(A, B, geo.weld_vertices(A)), c) for A, B, c in [(cP, cT, SKIN), (*P, shade), *more]]; q.drawImage(x, 0, Studio.shared().image(o, cam, w, h))
-    P, T = tube(_skirt); a = P.copy(); b = P.copy(); y = (.42 - P[:, 1]) / .27; more_a = more_b = (); ang = np.arctan2(P[:, 0], P[:, 2]); R = np.array([1, 0, 1])
+    P, T = tube(_skirt); a = P.copy(); b = P.copy(); y = (.42 - P[:, 1]) / .27; more_a = more_b = (); cut = T; ang = np.arctan2(P[:, 0], P[:, 2]); R = np.array([1, 0, 1])
     if tool == 'axis_scale': b *= [1.28,.95,1]
     elif tool == 'twist':
         a[:,0] *= 1.3
@@ -55,5 +55,8 @@ def drawing(tool, w=150, h=150):
     elif tool == 'smooth_brush': a = P * (1 + .3 * (np.exp(-((ang - .3) ** 2 / .1 + (y - .5) ** 2 / .03)) * (1 + .4 * np.sin(40 * y)))[:, None] * R)
     elif tool == 'original_shape':
         k = tube(lambda t: (.045 + .014 * np.cos(2 * np.pi * t), .014 * np.sin(2 * np.pi * t)), 32, 14); f = lambda s: ((k[0] @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]])) * s + [0, .36, .125], k[1], OR); more_a = (f([.55, 1.5, 1.]),); more_b = (f([1, 1, 1]),)
+    elif tool == 'remove':       # a pouch taken off
+        U, V = tube(lambda t: (.034 * np.sin(np.pi * np.clip(t, .02, .98)) ** .35, .36 - .09 * t), 24, 16); more_a = ((U + [.03, 0, .115], V, OR),)
+    elif tool == 'erase': cut = T[y[T].mean(1) < .55 + .04 * np.sin(5 * ang[T].mean(1))]
     elif tool == 'hide_skin': a = P * (1 - .09 * (np.sin(4 * ang + 1) > .8)[:, None] * R)
-    viewer((a, T), 0, FABRIC, more_a); viewer((b, T), w + 26, FABRIC, more_b); f = q.font(); f.setPixelSize(22); q.setFont(f); q.setPen(Qt.darkGray); q.drawText(w, 0, 26, h, Qt.AlignCenter, '→'); q.end(); return QPixmap.fromImage(im)
+    viewer((a, T), 0, FABRIC, more_a); viewer((b, cut), w + 26, FABRIC, more_b); f = q.font(); f.setPixelSize(22); q.setFont(f); q.setPen(Qt.darkGray); q.drawText(w, 0, 26, h, Qt.AlignCenter, '→'); q.end(); return QPixmap.fromImage(im)

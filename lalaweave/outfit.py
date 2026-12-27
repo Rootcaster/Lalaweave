@@ -344,6 +344,10 @@ class Outfit:
                 for p in self.part_list: q = self.tr[p.id]; f = p.fabric; self.amp[q] = f.smooth_out(f.average(a[q]), 20)[f.w]
         return self.amp
 
+    def looseness_of(self):
+        """How far each point hangs from the body, computed by adjust()."""
+        return self.amp
+
     def St_n(self, X, co=None):
         N = np.zeros_like(X)
         for p in self.part_list: N[self.tr[p.id]] = geo.normals_of(X[self.tr[p.id]], p.T, p.fabric.w)

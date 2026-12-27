@@ -8,7 +8,7 @@ import numpy as np
 from PySide6.QtCore import QBuffer, QEvent, QFile, QLibraryInfo, QLocale, QObject, QSize, QStandardPaths, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPalette, QColor, QPixmap, QSurfaceFormat, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
-from . import help_text, config, bodies, geo, illustrations, language, tools, project, renderer, textures, toggles, trims, updates
+from . import help_text, config, bodies, geo, illustrations, language, tools, pictures, project, renderer, toggles, trims, updates
 from .phrases import phrase
 from .texts import TEXTS
 from .bodies import JEWELS, SHAPES, PLACES, menu_order
@@ -553,7 +553,7 @@ class MainWindow(QMainWindow):
             if lost: self.l_info.setText(txt('Textures not found, shown in grey: {items_list}', items_list=', '.join(lost)))
         def load(d):
             for q in p.T.part_list:
-                if not hasattr(q, 'texture'): q.texture = textures.dress(p.pack, p.choice, q)
+                if not hasattr(q, 'texture'): q.texture = pictures.dress(p.pack, p.choice, q)
         def failed(m, d): self.show_textures(False); self.show_error(m, d)
         if on and any(not hasattr(q, 'texture') for q in p.T.part_list): self.run_job(load, ready, failed=failed)
         else: ready(None)

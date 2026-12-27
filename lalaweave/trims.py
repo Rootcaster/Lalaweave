@@ -2,10 +2,10 @@
 long triangles: once the fabric underneath has been fitted, they cut through it. Here they are laid on top again, as in the original."""
 import hashlib
 import numpy as np
-from . import geo
+from . import geo, own
 
 GRIDS = {k: np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k for k in range(1, 7)}; STEP = .003       # points checked on each triangle, not only its corners; m between them
-NEAR = .008; LOW, HIGH = .0004, .0010; FAR = .0035; HIDDEN = .003       # m: laid on the fabric in the original; gap wanted in the result; largest move. Share that may stay below
+NEAR = .008; LOW, HIGH, FAR = own.TRIMS; HIDDEN = .003       # m: laid on the fabric in the original; gap wanted in the result, largest move (own.py). Share that may stay below
 WIDTH = .026; ITEM = .12; INWARD = .05; SEEN = 4e-4, .15       # m: mean width of the widest ribbon, size of the largest item on it; a larger piece is a panel or a heel. A ribbon has no back; a buckle, a lace or a ring has one, and lifting its points would tear it. Hidden area (m2) or share worth a warning
 
 

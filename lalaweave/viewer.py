@@ -4,16 +4,18 @@ from OpenGL import GL
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
-from . import renderer
+from . import own, renderer
 BACKDROP = (.177, .184, .235)
 
 
+RUB = 'smooth_brush', *own.BRUSHES       # brushes that follow the mouse on the fabric
 class Viewer(QOpenGLWidget):
     spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool); rubbed = Signal(object, bool)
     def __init__(self, heading, cam, ratio=1.):
         super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = False; self.painter = None; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
     def display(self, render_items, used_texts): self.render_items, self.used_texts, self.fresh = render_items, used_texts, True; self.update()
-    def camera(self): return self.cam.duplicate(centre=self.cam.centre * self.k, cam_height=self.cam.cam_height * self.k)
+    def camera(self): return self.cam.duplicate(centre=self.cam.centre * self.k, cam_height=self.seen_height() * self.k)
+    def seen_height(self): return max(self.cam.cam_height, getattr(self.cam, 'whole', 0.) * self.height() / max(self.width(), 1))       # whole: width to keep in the picture, however narrow, until the wheel is used
     def initializeGL(self): self.painter = renderer.Painter(); self.fresh = True
     def paintGL(self):
         d = self.devicePixelRatioF(); w, h = int(self.width() * d), int(self.height() * d); GL.glViewport(0, 0, w, h); GL.glClearColor(*BACKDROP, 1); GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
@@ -34,12 +36,12 @@ class Viewer(QOpenGLWidget):
         self.initial = self.grip = e.position(); self.grabbing = None
         if self.brush and e.button() == Qt.LeftButton:
             v = self.aim(e.position())
-            if v and v[0] != 'skin': self.grabbing = v; self.brush == 'smooth_brush' and self.rubbed.emit(v, False)
+            if v and v[0] != 'skin': self.grabbing = v; self.brush in RUB and self.rubbed.emit(v, False)
     def mouseMoveEvent(self, e):
         if self.grip is None: return
         p = e.position(); d = p - self.grip
         if getattr(self, 'grabbing', None):
-            if self.brush == 'smooth_brush': v = self.aim(p); v and v[0] == self.grabbing[0] and self.rubbed.emit(v, False)
+            if self.brush in RUB: v = self.aim(p); v and v[0] == self.grabbing[0] and self.rubbed.emit(v, False)
             else: self.pulled.emit(self.grabbing, self._world(p - self.initial), False)
             self.grip = p; return
         if e.buttons() & Qt.LeftButton: self.cam.yaw += d.x() * .5; self.cam.pitch = float(np.clip(self.cam.pitch + d.y() * .4, -80, 80))
@@ -49,9 +51,9 @@ class Viewer(QOpenGLWidget):
     def mouseReleaseEvent(self, e):
         if self.initial is not None:
             d = e.position() - self.initial
-            if getattr(self, 'grabbing', None): self.rubbed.emit(None, True) if self.brush == 'smooth_brush' else self.pulled.emit(self.grabbing, self._world(d), True)
+            if getattr(self, 'grabbing', None): self.rubbed.emit(None, True) if self.brush in RUB else self.pulled.emit(self.grabbing, self._world(d), True)
             elif d.manhattanLength() < 5 and e.button() == Qt.LeftButton:
                 v = self.aim(e.position())
                 if v: self.spot_clicked.emit(*v)
         self.initial = self.grip = None; self.grabbing = None
-    def wheelEvent(self, e): self.cam.cam_height = float(np.clip(self.cam.cam_height * .9 ** (e.angleDelta().y() / 120), .06, 1.6)); self.moved.emit()
+    def wheelEvent(self, e): self.cam.cam_height, self.cam.whole = float(np.clip(self.seen_height() * .9 ** (e.angleDelta().y() / 120), *own.ZOOM)), 0.; self.moved.emit()

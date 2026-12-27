@@ -143,9 +143,9 @@ class Checks(unittest.TestCase):
     def test_opacity_needs_proof(self):
         import struct
         import numpy as np
-        from lalaweave import opacity
+        from lalaweave import opacity, textures
         tex = lambda b: struct.pack('<IIHHHH', 0, 0x1450, 8, 8, 1, 1) + bytes(12) + struct.pack('<13I', 80, *[0] * 12) + bytes([b, 0, 0, 255]) * 64
-        names = b'chara/x_n.tex\0character.shpk\0'; mtrl = struct.pack('<IHHHHBBBB', 0, 0, 0, len(names), 14, 1, 0, 0, 0) + struct.pack('<HH', 0, 0) + names + struct.pack('<4HI', 0, 0, 0, 1, 0) + struct.pack('<IIB3x', opacity.NORMAL, 0, 0)
+        names = b'chara/x_n.tex\0character.shpk\0'; mtrl = struct.pack('<IHHHHBBBB', 0, 0, 0, len(names), 14, 1, 0, 0, 0) + struct.pack('<HH', 0, 0) + names + struct.pack('<4HI', 0, 0, 0, 1, 0) + struct.pack('<IIB3x', textures.NORMAL, 0, 0)
         def ask(files, attributes=(), shown=''):
             pack = SimpleNamespace(read=files.__getitem__, provided=lambda f: [k for k in files if f(k)]); mesh = SimpleNamespace(get=lambda u: np.array([[.1, .1], [.8, .1], [.1, .8]]), tris=np.array([[0, 1, 2]] * 4), subs=[(0, 3, ()), (3, 1, attributes)])
             return bool(opacity.opaque(pack, SimpleNamespace(T=mesh.tris, mat='/mt_a.mtrl', ms=[mesh]), shown)[-1])       # the optional piece is the last triangle
@@ -204,15 +204,15 @@ class Checks(unittest.TestCase):
         self.assertFalse(f.exists()); self.assertTrue(a.exists() and b.exists() and a != b and source.exists() and all(m.exists() for m in made))
 
     def test_textures(self):
-        from lalaweave import textures
+        from lalaweave import pictures, textures
         def tex(rgba): return struct.pack('<IIHHHH', 0, 0x1450, 2, 2, 1, 1) + bytes(12) + struct.pack('<13I', 80, *[0] * 12) + bytes([rgba[2], rgba[1], rgba[0], rgba[3]]) * 4
         def mtrl(folder):
             names = [f'chara/{folder}/{n}.tex' for n in ('n', 'id')]; s = b''.join(n.encode() + b'\0' for n in names) + b'character.shpk\0'; at = [0, len(names[0]) + 1, len(names[0]) + len(names[1]) + 2]; table = np.zeros((32, 32), '<f2'); table[2, :3] = 1, 0, 0; table[3, :3] = 0, 0, 1
             return struct.pack('<IHHHHBBBB', 0, 0, 2048, len(s), at[2], 2, 0, 0, 0) + struct.pack('<4H', at[0], 0, at[1], 0) + s + table.tobytes() + struct.pack('<4HI', 0, 0, 0, 2, 0x10) + struct.pack('<IIBBBB', textures.NORMAL, 0, 0, 0, 0, 0) + struct.pack('<IIBBBB', textures.INDEX, 0, 1, 0, 0, 0)
         m = 'chara/equipment/e0001/material/v000%d/mt_c0201e0001_top_a.mtrl'; data = {'1.mtrl': mtrl('lost'), '2.mtrl': mtrl('ok'), 'n.tex': tex((128, 128, 90, 255)), 'id.tex': tex((17, 255, 0, 255))}; o = dict(Files={m % 1: '1.mtrl', m % 2: '2.mtrl', 'chara/ok/n.tex': 'n.tex', 'chara/ok/id.tex': 'id.tex'})
         p = SimpleNamespace(options=dict(top=[dict(option=o, eq='e0001')]), problem={}, groups=[], part_names={k: k for k in data}, read=data.__getitem__); part = SimpleNamespace(place='top', mat='/mt_c0201e0001_top_a.mtrl')
-        with patch('lalaweave.textures._from_game', lambda p: None):
-            t = textures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(textures.dress(p, dict(top=0), part))
+        with patch('lalaweave.pictures._from_game', lambda p: None):
+            t = pictures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(pictures.dress(p, dict(top=0), part))
 
     def test_patch_notes_of_this_version(self):
         """Every version comes with its own patch notes, in the three languages: GitHub shows them on the release page."""

@@ -1,6 +1,7 @@
 """General FFXIV .mdl reader/writer (LOD0 only, single-LOD output in the layout Penumbra/TexTools exports use).
 Mesh keeps raw vertex streams + declaration, so untouched attributes pass through bit-exact."""
 import struct, numpy as np
+from . import own
 TS = {1: 8, 2: 12, 3: 16, 5: 4, 8: 4, 13: 4, 14: 8, 17: 8}
 MESH = '<HHIHHHHI3I3BB'; LOD = '<2H2f8H8I'; MH = '<f9H2BH2B2f2H4B'
 STD_DECL = [(0, 0, 2, 0, 0), (0, 12, 8, 1, 0), (0, 16, 5, 2, 0), (1, 0, 2, 3, 0), (1, 12, 8, 6, 0), (1, 16, 8, 7, 0), (1, 20, 3, 4, 0), (1, 36, 1, 4, 1)]
@@ -9,9 +10,22 @@ STD_STRD = [20, 44]
 class Mesh:
     def __init__(self, mat, decl, strd, streams, vc, tris, bones, subs):
         self.mat = mat; self.decl = list(decl); self.strd = list(strd); self.streams = [bytearray(x) for x in streams]; self.vc = vc
-        self.tris = np.asarray(tris, np.int64).reshape(-1, 3); self.bones = list(bones); self.subs = list(subs)
+        self.tris = np.asarray(tris, np.int64).reshape(-1, 3); self.bones = list(bones); self.subs = list(subs); self.keys = []; self.base = np.zeros(0, int); self.delta = np.zeros((0, 3))
     def copy(self):
-        return Mesh(self.mat, self.decl, self.strd, self.streams, self.vc, self.tris.copy(), self.bones, self.subs)
+        r = Mesh(self.mat, self.decl, self.strd, self.streams, self.vc, self.tris.copy(), self.bones, self.subs); r.keys, r.base, r.delta = list(self.keys), self.base.copy(), self.delta.copy(); return r
+    # Shape keys: the game replaces some corners of the triangles by spare vertices, to flatten a sleeve below a long glove or trousers below boots.
+    # keys: [(name, corners (positions in tris.ravel()), number of the spare vertex for each)]. A spare vertex is a vertex of the mesh (base) moved by delta: it follows whatever happens to that vertex.
+    def with_spares(self):
+        """The mesh as stored in the file, spare vertices at the end."""
+        n = self.vc + len(self.base); r = Mesh(self.mat, self.decl, self.strd, [bytes(s) + np.frombuffer(bytes(s), np.uint8).reshape(self.vc, w)[self.base].tobytes() for s, w in zip(self.streams, self.strd)], n, self.tris, self.bones, self.subs); r.keys = self.keys; r.spares_at = self.vc
+        if len(self.base): P = r.P.copy(); P[self.vc:] += self.delta; r.set(0, P)
+        return r
+    def _take_spares(self, keys):
+        """keys: [(name, corners, vertices that replace them)], as read. The spare vertices leave the mesh."""
+        used = np.zeros(self.vc, bool); used[self.tris.ravel()] = True; keys = [(n, c[k], v[k]) for n, c, v in keys if (k := ~used[v]).any()]
+        if keys:
+            c, v = np.concatenate([k[1] for k in keys]), np.concatenate([k[2] for k in keys]); spare, first, back = np.unique(v, return_index=True, return_inverse=True); self.base = self.tris.ravel()[c[first]]; self.delta = self.P[spare] - self.P[self.base]; at = np.cumsum([0] + [len(k[1]) for k in keys]); self.keys = [(k[0], k[1], back.ravel()[a:b]) for k, a, b in zip(keys, at, at[1:])]
+        return self if used.all() else compact(self)
     def el(self, usage, ui=0):
         r = [e for e in self.decl if e[3] == usage and e[4] == ui]
         return r[0] if r else None
@@ -64,6 +78,7 @@ class Mesh:
         """drop triangles (mask False), fixing sub-mesh ranges"""
         mask = np.asarray(mask, bool); cum = np.concatenate([[0], np.cumsum(mask)])
         self.subs = [(int(cum[a]), int(cum[a + n] - cum[a]), at) for a, n, at in self.subs]; self.tris = self.tris[mask]
+        self.keys = [(name, 3 * cum[c[k] // 3] + c[k] % 3, v[k]) for name, c, v in self.keys if (k := mask[c // 3]).any()]
 
 def _strings(b, p):
     nstr, _, ssz = struct.unpack_from('<HHI', b, p); sp = p + 8; strs = bytes(b[sp:sp + ssz])
@@ -94,6 +109,9 @@ def read(b):
     else:
         for t in range(btc):
             cnt = struct.unpack_from('<I', b, q + 132 * t + 128)[0]; tabs.append([bones[j] for j in struct.unpack_from(f'<{cnt}H', b, q + 132 * t)])
+    q += 4 * btc + 2 * struct.unpack_from('<H', b, p + 44)[0] if ver >= 0x1000006 else 132 * btc; shapes = [struct.unpack_from('<I6H', b, q + 16 * i) for i in range(shpc)]; q += 16 * shpc; shape_meshes = [struct.unpack_from('<3I', b, q + 12 * i) for i in range(shmc)]; values = np.frombuffer(b, '<u2', 2 * shvc, q + 12 * shmc).reshape(-1, 2).astype(np.int64); keys = {}
+    for o, first, _, _, n, _, _ in shapes:
+        for start, count, at in shape_meshes[first:first + n]: keys.setdefault(start, []).append((name(o), values[at:at + count, 0], values[at:at + count, 1]))
     end = 0x44 + stack + runtime; bb = {n: bytes(b[end - (bonec - i) * 32: end - (bonec - i) * 32 + 32]) for i, n in enumerate(bones)}
     vdo, ido = lod[18], lod[19]; out = []
     for mi in range(lod[0], lod[0] + lod[1]):
@@ -104,10 +122,11 @@ def read(b):
         for k in range(m[4], m[4] + m[5]):
             so, sc, mask = subs[k][:3]; sl.append(((so - start) // 3, sc // 3, [attrs[i] for i in range(32) if mask >> i & 1 and i < len(attrs)]))
         out.append(Mesh(mats[m[3]], decls[mi], m[11:11 + nst], streams, vc, tris, tabs[m[6]] if m[6] < len(tabs) else [], sl))
+        if own.SHAPE_KEYS and start in keys and vc: out[-1] = out[-1]._take_spares([(n, c, v) for n, c, v in keys[start] if len(c) and c.max() < ic and v.max() < vc])
     return out, dict(bonebb=bb, radius=mh[0], bones=bones, attrs=attrs)
 
 def write(meshes, bonebb={}):
-    attrs = []; bones = []; mats = []
+    meshes = [m.with_spares() for m in meshes]; attrs = []; bones = []; mats = []; keys = list(dict.fromkeys(k[0] for m in meshes for k in m.keys)); values = b''; found = {k: [] for k in keys}
     for m in meshes:
         for _, _, at in m.subs:
             for a in at:
@@ -116,9 +135,9 @@ def write(meshes, bonebb={}):
             if bn not in bones: bones.append(bn)
         if m.mat not in mats: mats.append(m.mat)
     sb = b''; off = {}
-    for n in attrs + bones + mats:
+    for n in attrs + bones + mats + keys:
         off[n] = len(sb); sb += n.encode() + b'\0'
-    nstr = len(attrs) + len(bones) + len(mats); sb += b'\0' * ((-len(sb)) % 4 or 4)
+    nstr = len(attrs) + len(bones) + len(mats) + len(keys); sb += b'\0' * ((-len(sb)) % 4 or 4)
     # buffers
     vb = b''; ib = b''; mrec = []; srec = []; sbm = []; sbs = 0
     for mi, m in enumerate(meshes):
@@ -134,9 +153,10 @@ def write(meshes, bonebb={}):
         sbm += list(range(len(m.bones)))
         strd = list(m.strd) + [0] * (3 - len(m.strd))
         mrec.append((m.vc, 0, ic, mats.index(m.mat), s0, len(subs), mi, start, *vbo, *strd, len(m.streams)))
+        for k, c, v in m.keys: found[k].append((start, len(c), len(values) // 4)); values += np.stack([c, v + m.spares_at], 1).astype('<u2').tobytes()
     allp = np.concatenate([m.P for m in meshes]); mn, mx = allp.min(0), allp.max(0); radius = float(np.linalg.norm(np.maximum(np.abs(mn), np.abs(mx))))
     rt = struct.pack('<HHI', nstr, 0, len(sb)) + sb
-    rt += struct.pack(MH, radius, len(meshes), len(attrs), len(srec), len(mats), len(bones), len(meshes), 0, 0, 0, 1, 4, 0, 0, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
+    rt += struct.pack(MH, radius, len(meshes), len(attrs), len(srec), len(mats), len(bones), len(meshes), len(keys), sum(map(len, found.values())), len(values) // 4, 1, 4, 0, 0, 0, 0.0, 0.0, 0, 0, 0, 0, 0, 0)
     # total of the bone tables, 4-byte padding included: the game derives the following addresses from it (too small a total = crash on load)
     rt += struct.pack('<HHH6x', sum(len(m.bones) + len(m.bones) % 2 for m in meshes), 0, 0)
     lodpos = len(rt); rt += b'\0' * 180
@@ -149,7 +169,9 @@ def write(meshes, bonebb={}):
     for t, m in enumerate(meshes):
         pos = 4 * nt + len(data); hdr += struct.pack('<HH', (pos - 4 * t) // 4, len(m.bones))
         data += struct.pack(f'<{len(m.bones)}H', *[bones.index(x) for x in m.bones]); data += b'\0' * ((-len(data)) % 4)
-    rt += hdr + data
+    rt += hdr + data; at = 0
+    for k in keys: rt += struct.pack('<I6H', off[k], at, 0, 0, len(found[k]), 0, 0); at += len(found[k])
+    rt += b''.join(struct.pack('<3I', *x) for k in keys for x in found[k]) + values
     rt += struct.pack('<I', len(sbm) * 2) + struct.pack(f'<{len(sbm)}H', *sbm)
     ndecl = len(meshes); cur = 0x44 + ndecl * 136 + len(rt) + 1; pad = (-cur) % 8
     rt += bytes([pad]) + b'\0' * pad
@@ -204,4 +226,6 @@ def compact(m):
     """drop vertices no triangle uses"""
     used = np.zeros(m.vc, bool); used[m.tris.ravel()] = True; remap = np.cumsum(used) - 1
     streams = [np.frombuffer(bytes(st), np.uint8).reshape(m.vc, m.strd[k])[used].tobytes() for k, st in enumerate(m.streams)]
-    return Mesh(m.mat, m.decl, m.strd, streams, int(used.sum()), remap[m.tris], m.bones, m.subs)
+    r = Mesh(m.mat, m.decl, m.strd, streams, int(used.sum()), remap[m.tris], m.bones, m.subs)
+    if m.keys: keep = np.unique(np.concatenate([v for *_, v in m.keys])); keep = keep[used[m.base[keep]]]; new = np.full(len(m.base), -1); new[keep] = np.arange(len(keep)); r.base, r.delta = remap[m.base[keep]], m.delta[keep]; r.keys = [(n, c[k], new[v[k]]) for n, c, v in m.keys if (k := new[v] >= 0).any()]
+    return r
