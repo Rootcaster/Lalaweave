@@ -9,7 +9,7 @@ BACKDROP = (.177, .184, .235)
 
 
 class Viewer(QOpenGLWidget):
-    spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool)
+    spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool); rubbed = Signal(object, bool)
     def __init__(self, heading, cam, ratio=1.):
         super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = False; self.painter = None; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
     def display(self, render_items, used_texts): self.render_items, self.used_texts, self.fresh = render_items, used_texts, True; self.update()
@@ -34,11 +34,14 @@ class Viewer(QOpenGLWidget):
         self.initial = self.grip = e.position(); self.grabbing = None
         if self.brush and e.button() == Qt.LeftButton:
             v = self.aim(e.position())
-            if v and v[0] != 'skin': self.grabbing = v
+            if v and v[0] != 'skin': self.grabbing = v; self.brush == 'smooth_brush' and self.rubbed.emit(v, False)
     def mouseMoveEvent(self, e):
         if self.grip is None: return
         p = e.position(); d = p - self.grip
-        if getattr(self, 'grabbing', None): self.pulled.emit(self.grabbing, self._world(p - self.initial), False); self.grip = p; return
+        if getattr(self, 'grabbing', None):
+            if self.brush == 'smooth_brush': v = self.aim(p); v and v[0] == self.grabbing[0] and self.rubbed.emit(v, False)
+            else: self.pulled.emit(self.grabbing, self._world(p - self.initial), False)
+            self.grip = p; return
         if e.buttons() & Qt.LeftButton: self.cam.yaw += d.x() * .5; self.cam.pitch = float(np.clip(self.cam.pitch + d.y() * .4, -80, 80))
         else: self.cam.centre = self.cam.centre - self._world(d) / self.k
         self.grip = p; self.moved.emit()
@@ -46,7 +49,7 @@ class Viewer(QOpenGLWidget):
     def mouseReleaseEvent(self, e):
         if self.initial is not None:
             d = e.position() - self.initial
-            if getattr(self, 'grabbing', None): self.pulled.emit(self.grabbing, self._world(d), True)
+            if getattr(self, 'grabbing', None): self.rubbed.emit(None, True) if self.brush == 'smooth_brush' else self.pulled.emit(self.grabbing, self._world(d), True)
             elif d.manhattanLength() < 5 and e.button() == Qt.LeftButton:
                 v = self.aim(e.position())
                 if v: self.spot_clicked.emit(*v)

@@ -37,3 +37,4 @@ QTabBar::tab:selected {background:#392f54;color:#dfd4ff;border-bottom:2px solid 
 QTabBar::tab:disabled {color:#787c8f}
 
 QPushButton#catalogTool {text-align:left;padding:8px 5px;border-radius:6px}
+QLabel#phrase {color:#86efdb;font-size:13px}

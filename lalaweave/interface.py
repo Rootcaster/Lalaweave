@@ -8,7 +8,8 @@ import numpy as np
 from PySide6.QtCore import QBuffer, QEvent, QFile, QLibraryInfo, QLocale, QObject, QSize, Qt, QThread, QTimer, QTranslator, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon, QPalette, QColor, QPixmap, QSurfaceFormat, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter, QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
-from . import help_text, config, bodies, geo, illustrations, language, tools, project, renderer, textures, toggles
+from . import help_text, config, bodies, geo, illustrations, language, tools, project, renderer, textures, toggles, trims
+from .phrases import phrase
 from .texts import TEXTS
 from .bodies import JEWELS, SHAPES, PLACES, menu_order
 from .language import LANGUAGES, txt
@@ -60,6 +61,9 @@ def empty(l):
         i = l.takeAt(0)
         if i.widget(): i.widget().hide(); i.widget().deleteLater()
         elif i.layout(): empty(i.layout())
+
+
+def version_text(): return txt('Version {number} · Beta {beta}', number=config.VERSION.split('-')[0], beta=config.VERSION.rsplit('.', 1)[-1])
 
 
 class MainWindow(QMainWindow):
@@ -188,11 +192,14 @@ class MainWindow(QMainWindow):
         nav[0].setChecked(True)
         launch = make_button(txt('＋  Open a mod'), self.choose_mod, True)
         launch.setMinimumHeight(44)
-        rail = page(column(row(icon,label('Lalaweave','brand',False),None), label('STUDIO  /  FLUXHD2','eyebrow'),
+        motto = label(txt(phrase()), 'phrase')
+        motto.setMinimumHeight(2 * motto.fontMetrics().lineSpacing())       # one or two lines: the buttons below stay in place
+        motto.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        rail = page(column(row(icon,label('Lalaweave','brand',False),None), motto,
             launch, label(txt('Or drop a PMP or ZIP file into this window.'), 's'),
             *nav, None, make_button('Settings',lambda: self.go_to(self.p_setup)),
             row(make_button('Help',self.help_text),make_button('About',self.about)),
-            self.language_menu(), margin=20,gap=14))
+            self.language_menu(), label(version_text(), 's', False), margin=20,gap=14))
         rail.setObjectName('rail')
         rail.setFixedWidth(266)
         layout = QHBoxLayout(w)
@@ -393,7 +400,7 @@ class MainWindow(QMainWindow):
 
     # ----- outfit
     def _build_outfit(self, w):
-        self.cam = renderer.Camera((0, .40, 0), .95); self.v1, self.v2 = Viewer(txt('Original'), self.cam, 1.93), Viewer(txt('Your outfit'), self.cam); [v.moved.connect(lambda: (self.v1.update(), self.v2.update())) for v in (self.v1, self.v2)]; self.v2.spot_clicked.connect(self.on_click); self.v2.pulled.connect(self.drag_fabric)
+        self.cam = renderer.Camera((0, .40, 0), .95); self.v1, self.v2 = Viewer(txt('Original'), self.cam, 1.93), Viewer(txt('Your outfit'), self.cam); [v.moved.connect(lambda: (self.v1.update(), self.v2.update())) for v in (self.v1, self.v2)]; self.v2.spot_clicked.connect(self.on_click); self.v2.pulled.connect(self.drag_fabric); self.v2.rubbed.connect(self.rub_fabric)
         self.l_info = label('', 'ok'); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); self.c_shape = QComboBox(); self.l_shape = label('Shape shown', folded=False); self.c_shape.currentTextChanged.connect(lambda f: self.p and f and self.refresh())
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]
         self.pan = QVBoxLayout(); self.pan.setSpacing(10); self.panel = QScrollArea(); self.panel.setWidgetResizable(True); self.panel.setWidget(page(self.pan)); self.panel.setMinimumWidth(340); self.panel.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -587,7 +594,7 @@ class MainWindow(QMainWindow):
             self.timer.stop()
             self.timer.deleteLater()
             del self.timer
-        self.v2.brush = self.tool == 'brush' and bool(self.sel)
+        self.v2.brush = self.tool if self.sel and self.tool in ('brush', 'smooth_brush') else None; self.stroke = None
         empty(self.head)
         empty(self.tool_actions)
         self.search.hide()
@@ -764,8 +771,11 @@ class MainWindow(QMainWindow):
             l.addWidget(label(title))
             l.addLayout(row(q, b))
         self.timer = QTimer(self); self.timer.setSingleShot(True); self.timer.timeout.connect(self.preview); local_weight = False
-        if o in tools.POINT_TOOLS and self.v2.point is None:
+        if (o in tools.POINT_TOOLS or o == 'lay') and self.v2.point is None:
             l.addWidget(label('Click the fabric in the 3D view to set the centre.', 's'))
+            return
+        if o == 'lay' and trims.nearest(self.p.T, self.X, *self.sel) is None:
+            l.addWidget(label('I cannot find a belt or a braid here. Click closer to it.', 's'))
             return
         if o in tools.SCULPT:
             slider('Strength', 'v', *tools.SCULPT[o])
@@ -784,12 +794,16 @@ class MainWindow(QMainWindow):
         elif o == 'hang': slider('Strength', 'v', 10, 100, 70, '%', 5)
         elif o == 'softness': slider('Softness (low: follows the body, high: hangs straight)', 'v', .2, 4, 1.6, '', .1)
         elif o == 'original_shape': slider('Size', 'v', 50, 160, 100, '%'); slider('Only treat items smaller than', 'dimension', 2, 60, 20, 'cm')
+        elif o == 'lay': slider('Extra gap', 'v', 0, 5, 0, 'mm', .1)
         elif o == 'on_top':
             z = QComboBox(); x = np.median(self.X[id], 0); [z.addItem(self.p.part_names[p.id], p.id) for p in sorted(self.p.T.part_list, key=lambda p: np.linalg.norm(self.X[p.id][::9] - self.X[id][self.sel[1]], axis=1).min()) if p.id != id]
             if not z.count(): l.addWidget(label('This outfit has only one part.')); return
             self.inputs['other'] = z; z.currentIndexChanged.connect(lambda *_: self.timer.start(100)); l.addWidget(label(txt('“{component}” goes in front of:', component=self.p.part_names[id]))); l.addWidget(z); slider('Gap between the two', 'v', .3, 8, 1, 'mm', .1); local_weight = True
         elif o == 'brush':
             q = QDoubleSpinBox(); q.setRange(.5, 15); q.setValue(4); q.setSuffix(' cm'); self.inputs['r'] = q; m = QCheckBox(txt('Do the same on the other side')); self.inputs['mirror'] = m; l.addLayout(row(label('Brush size', folded=False), q)); l.addWidget(m); l.addWidget(label('Press on the fabric in “Your outfit” and drag. Turn to the side view to pull forward or back.', 's')); return
+        elif o == 'smooth_brush':
+            q = QDoubleSpinBox(); q.setRange(.5, 15); q.setValue(self.brush_size); q.setSuffix(' cm'); q.valueChanged.connect(lambda v: setattr(self, 'brush_size', v)); self.inputs['r'] = q; l.addLayout(row(label('Brush size', folded=False), q)); slider('Strength', 'v', 10, 100, self.brush_strength, '%', 5); self.timer.timeout.disconnect(); self.inputs['v'].valueChanged.connect(lambda v: setattr(self, 'brush_strength', v))
+            m = QCheckBox(txt('Do the same on the other side')); m.setChecked(self.brush_mirror); m.toggled.connect(lambda v: setattr(self, 'brush_mirror', v)); self.inputs['mirror'] = m; l.addWidget(m); l.addWidget(label('Rub the fabric in “Your outfit” with the left button held down. Rub again to smooth more. To turn the view, start next to the outfit.', 's')); return
         elif o == 'hide_skin': l.addWidget(label('Skin closely covered by this part is removed from the pack. If the fabric is see-through, you would see a hole.')); self.tool_actions.addWidget(make_button('Apply', lambda: self.do_edit(dict(tool='hide_skin', ids=[id])), True)); return
         if local_weight: k = QCheckBox(txt('Only around the clicked point')); k.setChecked(o in tools.POINT_TOOLS); k.setEnabled(self.v2.point is not None and o not in tools.POINT_TOOLS); k.toggled.connect(lambda *_: self.timer.start(100)); self.inputs['local_weight'] = k; r = QDoubleSpinBox(); r.setRange(2, 40); r.setValue(9); r.setSuffix(' cm'); r.valueChanged.connect(lambda *_: self.timer.start(350)); self.inputs['reach'] = r; l.addWidget(k); l.addLayout(row(label('Radius', folded=False), r))
         self.tool_actions.addLayout(row(make_button('Preview', self.preview), make_button('Apply', lambda: self.do_edit(self.edit()), True)))
@@ -803,6 +817,7 @@ class MainWindow(QMainWindow):
         if 'region' in c and c['region'].currentData() is not None: g['region'] = c['region'].currentData()
         if 'other' in c: g['other'] = c['other'].currentData()
         if 'local_weight' in c and c['local_weight'].isChecked(): g['centre'] = list(self.sel); g['reach'] = c['reach'].value() / 100
+        if o == 'lay': g['centre'] = list(self.sel)
         return g
     def preview(self):
         if self.pages.currentWidget() is not self.p_outfit: return
@@ -816,6 +831,25 @@ class MainWindow(QMainWindow):
         t = Job(lambda d: tools.apply_edit(T, f, X, g))
         self.jobs.append(t)
         t.completed.connect(lambda r: self._finished(t) or completed(r)); t.failed.connect(lambda m, d: self._finished(t) or self.show_error(m, d)); self._guard = getattr(self, '_guard', [])[-6:] + [t]; t.start()
+    brush_size, brush_strength, brush_mirror = 2., 50., False       # kept from one stroke to the next
+    def rub_fabric(self, spot, is_last):
+        """Smooth Brush: the fabric follows the mouse at once; the skin and the belts are checked when the button is released."""
+        if self.busy or self.tool != 'smooth_brush' or 'r' not in self.inputs: self.stroke = None; return
+        if not is_last:
+            id, v, P = spot; p = self.p.T.component(id); X = self.X[id]; r = self.inputs['r'].value() / 100
+            if self.stroke is None: self.stroke = dict(id=id, vertex=v, last=P, left=np.ones(len(X)), rounds=tools.rub_rounds(p, X, r), seams=tools.seam_points(self.p.T, id), limit=round(.15 * r, 5)); amount = 1.
+            else: amount = float(np.linalg.norm(P - self.stroke['last'])) / (.5 * r)
+            s = self.stroke
+            if amount < .1: return
+            for m in ([1, -1] if self.inputs['mirror'].isChecked() else [1]):
+                a, b = s['last'] * [m, 1, 1], P * [m, 1, 1]; near = v if m == 1 else int(np.linalg.norm(X - b, axis=1).argmin())
+                if m == 1 or np.linalg.norm(X[near] - b) < r: s['left'] *= (1 - tools.rub_weight(p, X, a, b, r, .01 * self.inputs['v'].value(), near)) ** min(amount, 4.)
+            s['last'] = P; seen = np.zeros(len(X), bool); t = p.T[toggles.visible(p, self.switches, self.start_masks)] if self.switches or self.start_masks.get('attributes') else p.T; seen[t] = True; s['weight'] = np.where(seen, 1 - s['left'], 0)       # not the pieces that are switched off
+            self.tmp = dict(self.X); self.tmp[id] = tools.rub(p, X, s['weight'], s['rounds'], s['seams'], s['limit']); self.draw(); return
+        s, self.stroke = self.stroke, None
+        if s is None: return
+        k = np.flatnonzero(s['weight'] > .005)
+        if len(k): self.sel = (s['id'], s['vertex']); self.do_edit(dict(tool='smooth_brush', ids=[s['id']], where_at=k.tolist(), weight=np.round(s['weight'][k], 3).tolist(), rounds=s['rounds'], limit=s['limit']))
     def drag_fabric(self, grabbing, dep, is_last):
         if self.busy or 'r' not in self.inputs: return
         id, v, P = grabbing; r = self.inputs['r'].value() / 100; X = self.X[id]; dep = np.asarray(dep); ds = np.zeros_like(X)
@@ -844,8 +878,7 @@ class MainWindow(QMainWindow):
         icon.setAlignment(Qt.AlignCenter)
         icon.setPixmap(self.windowIcon().pixmap(88, 88))
         name = label('Lalaweave', 't')
-        version = label(txt('Version {number} · Beta {beta}', number=config.VERSION.split('-')[0],
-                            beta=config.VERSION.rsplit('.',1)[-1]), 'eyebrow')
+        version = label(version_text(), 'eyebrow')
         description = label(help_text.about())
         description.setMaximumWidth(430)
         for item in (name,version,description):

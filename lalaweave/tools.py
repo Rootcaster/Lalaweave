@@ -1,8 +1,8 @@
 """Editing tools. An edit is a small dictionary: it is replayed on each chest shape and can be undone."""
 import numpy as np
-from . import geo
+from . import geo, trims
 from .language import txt
-from .outfit import _procrustes, as_one_block
+from .outfit import _procrustes, as_one_block, other_face
 AREAS = [('Chest', .60), ('Waist', .51), ('Hips', .40), ('Knees', .19), ('Hem', .04)]
 # key: (displayed name, when to use it)
 TOOLS = {
@@ -25,10 +25,12 @@ TOOLS = {
     'lengthen': ('Lengthen or shorten', 'The garment is too short, or touches the ground.'),
     'push_off': ('Push off the body', 'Skin shows through the fabric.'),
     'on_top': ('Put on top', 'Two garments clip through each other.'),
+    'lay': ('Lay on the fabric', 'A belt, a strap or a braid sinks into the garment it lies on.'),
     'smooth_out': ('Smooth', 'The fabric has folds or bumps that the original does not have.'),
     'softness': ('Rebuild the shape', 'The fabric follows the body too closely, or not enough. The part is recalculated.'),
     'hang': ('Hang straight', 'A loose garment sinks in below the chest or at the back, unlike the original.'),
     'brush': ('Push or pull', 'Just one small spot is wrong. Fix it with the mouse.'),
+    'smooth_brush': ('Smooth Brush', 'A bump or a fold in one place. Rub it with the mouse until it is flat.'),
     'original_shape': ('Keep original shape', 'A jewel or buckle is distorted.'),
     'hide_skin': ('Hide the skin below', 'Skin pokes out during movement. Not for see-through fabric.'),
 }
@@ -37,8 +39,8 @@ TOOLS = {
 GROUPS = {
     'Transform': ('move_part','turn','resize_part','axis_scale','twist','lean'),
     'Tailoring': ('widen','lengthen','flare','cinch','hem','train','hang'),
-    'Sculpt': ('brush','inflate','relax','flatten','pinch','smooth_out'),
-    'Fit and layers': ('push_off','on_top','softness','original_shape','hide_skin'),
+    'Sculpt': ('brush','smooth_brush','inflate','relax','flatten','pinch','smooth_out'),
+    'Fit and layers': ('push_off','on_top','lay','softness','original_shape','hide_skin'),
 }
 
 # Numeric ranges, initial values and units shared by the editor and history.
@@ -127,6 +129,40 @@ def clear_skin(T, shape_name, X, ids, margin=.001, bone_weights=None, rounds=6):
     return X
 
 
+def rub_weight(p, x, a, b, reach, strength, near):
+    """How strongly a brush going from a to b smooths each point (0..1). near: index of the point under the mouse; what faces the other way, like the back of a sleeve, is left alone."""
+    f = p.fabric; X = f.average(x); d = b - a; t = np.clip((X - a) @ d / max(d @ d, 1e-12), 0, 1); u = np.clip(np.linalg.norm(X - a - t[:, None] * d, axis=1) / reach, 0, 1); w = strength * (1 - u * u) ** 2
+    if not p.double: N = geo.unit(f.average(geo.normals_of(x, p.T, f.w))); w = w * np.clip((N @ N[f.w[near]] + .2) / .4, 0, 1); w = np.maximum(w, w[other_face(p)])       # both faces of a thick fabric move together
+    return np.where(p.rigid[f.lab], 0, w)[f.w]
+
+
+def rub_rounds(p, x, reach):
+    """Enough rounds for the smoothing to act at the scale of the brush, whatever the size of the triangles."""
+    f = p.fabric; X = f.average(x); m = np.linalg.norm(X[f.a] - X[f.b], axis=1); return int(np.clip(2 * (.3 * reach / max(np.median(m), 1e-5)) ** 2, 1, 60)) if len(m) else 0
+
+
+def _neighbours_on_edge(f, T):
+    """Edges used for smoothing. Along the border of the fabric a point only follows the border: a hem or an opening does not shrink."""
+    t = np.unique(np.sort(f.w[T], 1), axis=0); e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [0, 2]]]), 1); e, n = np.unique(e[e[:, 0] != e[:, 1]], axis=0, return_counts=True); b = n == 1; border = np.zeros(f.n, bool); border[e[b]] = True
+    i, j = np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]); k = ~border[i] | np.concatenate([b, b]); return i[k], j[k]
+
+
+def rub(p, x, w, rounds, fixed=(), limit=np.inf):
+    """Smooth the fabric itself where w > 0, like the Smooth brush of a sculpting program. fixed: points that must not move (seams between two parts). limit: longest move of one stroke."""
+    f = p.fabric; w = f.average(w); w[f.w[np.asarray(fixed, int)]] = 0
+    if not hasattr(p, 'links'): p.links = _neighbours_on_edge(f, p.T)
+    i, j = p.links; k = w[i] > 0; i, j = i[k], j[k]
+    if not len(i): return x
+    X = f.average(x); Y = X.copy(); used, i = np.unique(i, return_inverse=True); n = np.bincount(i)[:, None]; h = .5 * w[used][:, None]
+    for _ in range(rounds): q = Y[j]; Y[used] += h * (np.stack([np.bincount(i, q[:, c]) for c in range(3)], 1) / n - Y[used])
+    v = Y - X; v *= np.minimum(1, limit / np.maximum(np.linalg.norm(v, axis=1), 1e-12))[:, None]
+    if not p.double: o = other_face(p); v = np.where((o != np.arange(f.n))[:, None], .5 * (v + v[o]), v); v[w == 0] = 0
+    return x + v[f.w]
+
+
+def seam_points(T, id): q = T.tr[id]; s = T.seams; return s[(s >= q.start) & (s < q.stop)] - q.start
+
+
 def _axes(T, p, x):
     """Centre and local axis of each point: arm, or leg for close-fitting fabric, otherwise the middle of the body."""
     G = p.G; arms = G[:, [1, 7, 9, 10, 11, 12, 13]].sum(1), G[:, [2, 8, 14, 15, 16, 17, 18]].sum(1); fine = np.clip((.03 - T.amp[T.tr[p.id]]) / .015, 0, 1); legs = (G[:, 3] + G[:, 5]) * fine, (G[:, 4] + G[:, 6]) * fine; tor = np.maximum(1 - sum(arms) - sum(legs), 0) + 1e-6; s = tor + sum(arms) + sum(legs)
@@ -179,9 +215,13 @@ def apply_edit(T, shape_name, X, op):
     """Return new positions; X is not modified."""
     o = op['tool']; ids = op.get('ids', []); before = X; X = dict(X); P = [T.component(i) for i in ids]
     if o == 'hide_skin': return X
+    if o == 'lay':
+        t = trims.nearest(T, X, *op['centre']); return X if t is None else trims.lay_parts(T, shape_name, X, more=op['amount'] / 1000, only=[t])
     if o == 'brush':
         x = X[ids[0]].copy(); x[np.asarray(op['where_at'], int)] += np.asarray(op['vec']).reshape(-1, 3); X[ids[0]] = x; return X
-    if o in SCULPT or o == 'axis_scale':
+    if o == 'smooth_brush':
+        w = np.zeros(len(X[ids[0]])); w[np.asarray(op['where_at'], int)] = op['weight']; X[ids[0]] = rub(P[0], X[ids[0]], w, op['rounds'], seam_points(T, ids[0]), op['limit']); X = clear_skin(T, shape_name, X, ids, .0006, {ids[0]: np.minimum(3 * w, 1)}, 3)
+    elif o in SCULPT or o == 'axis_scale':
         for p in P: X[p.id] = sculpt(p, before[p.id], op)
     elif o == 'softness':
         n = T.adjust(shape_name, op['amount'], op.get('margin', 1.), {p.id: X[p.id] for p in T.part_list if p.id not in ids}); [X.__setitem__(i, n[i]) for i in ids]
@@ -220,6 +260,7 @@ def apply_edit(T, shape_name, X, op):
     for i in ids:
         if o not in ('push_off',) and op.get('centre'): X[i] = before[i] + (X[i] - before[i]) * local_weight(T, before, op, T.component(i))[:, None]
     if o in ('widen', 'lengthen', 'move_part', 'resize_part', 'turn', 'push_off', 'hang'): X = follow(T, X, before, ids)
+    if o in ('smooth_out', 'smooth_brush', 'softness', 'push_off', 'widen', 'hang', 'axis_scale', *SCULPT): X = trims.lay_parts(T, shape_name, X, parts=[i for i, p in enumerate(T.part_list) if p.id in ids], before=before)       # these move the fabric, a belt must stay on it
     return X
 
 

@@ -23,6 +23,41 @@ class Checks(unittest.TestCase):
         out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: b'x' for s in shapes}), '1')
         with ZipFile(out) as z: return json.loads(z.read('default_mod.json')), [json.loads(z.read(n)) for n in sorted(z.namelist()) if n.startswith('group_')]
 
+    def test_phrases(self):
+        """Never the phrase of the last launch, and the same one until the program is closed."""
+        from lalaweave import phrases
+        kept = {}
+        with patch.object(phrases, '_now', None), patch.object(phrases.config, 'read_data', lambda: dict(kept)), patch.object(phrases.config, 'write_data', kept.update):
+            for _ in range(20): before = kept.get('phrase'); phrases._now = None; now = phrases.phrase(); self.assertNotEqual(now, before); self.assertEqual((phrases.phrase(), kept['phrase']), (now, now))
+
+    def test_smooth_brush(self):
+        """The brush flattens a bump where it passes, and nothing else: neither the rest, nor the hem, nor the back of a sleeve, nor a seam."""
+        from lalaweave import geo, tools
+        def part(P, F): f = geo.Fabric(P, F); return SimpleNamespace(id='a', Y=P, T=F, N=geo.normals_of(P, F, f.w), fabric=f, double=False, rigid=np.zeros(f.lab.max() + 1, bool))
+        n = 41; x = np.linspace(-.05, .05, n); i = lambda a, b: a * n + b; F = np.array([t for a in range(n - 1) for b in range(n - 1) for t in ((i(a, b), i(a + 1, b), i(a + 1, b + 1)), (i(a, b), i(a + 1, b + 1), i(a, b + 1)))]); flat = np.array([(a, b, 0.) for a in x for b in x]); r = np.linalg.norm(flat, axis=1); P = flat + np.exp(-(r / .005) ** 2)[:, None] * [0, 0, .004]
+        p = part(P, F); c = n * n // 2; w = tools.rub_weight(p, P, P[c], P[c], .02, 1., c); k = tools.rub_rounds(p, P, .02); Q = tools.rub(p, P, w, k); self.assertLess(Q[:, 2].max(), .002); self.assertTrue((Q[r > .021] == P[r > .021]).all()); self.assertTrue((tools.rub(p, P, w, k, [c])[c] == P[c]).all())
+        e = i(0, n // 2); H = tools.rub(p, P, tools.rub_weight(p, P, P[e], P[e], .02, 1., e), k); self.assertLess(np.abs(H[:n, 0] + .05).max(), 1e-9)       # a straight hem stays where it is
+        T = SimpleNamespace(component=lambda j: p, part_list=[p], tr=dict(a=slice(0, len(P))), seams=np.array([c])); j = np.flatnonzero(w > 0); op = dict(tool='smooth_brush', ids=['a'], where_at=j.tolist(), weight=w[j].tolist(), rounds=k, limit=.001)
+        with patch.object(tools, 'clear_skin', lambda T, s, X, *a: X), patch.object(tools.trims, 'lay_parts', lambda T, s, X, **a: X): X = dict(a=P); Z = tools.apply_edit(T, 'x', X, op); self.assertTrue(X['a'] is P and (Z['a'][c] == P[c]).all() and (Z['a'] != P).any()); self.assertLessEqual(np.linalg.norm(Z['a'] - P, axis=1).max(), .001 + 1e-9)
+        u = np.linspace(0, 2 * np.pi, n); tube = np.array([(.01 * np.sin(a), y, .01 * np.cos(a)) for a in u for y in x]); q = part(tube, F); w = tools.rub_weight(q, tube, tube[n // 2], tube[n // 2], .04, 1., n // 2); self.assertGreater(w[n // 2], .9); self.assertEqual(w[tube[:, 2] < -.005].max(), 0)
+
+    def test_belt_stays_on_the_fabric(self):
+        """A belt of the same part, with long triangles, does not cut through the curved fabric below it, and what is laid on it follows. Even on the earrings: some mods put a jacket there."""
+        from lalaweave import geo, trims
+        def strip(r, y0, y1, n, m): a = np.linspace(-1, 1, n); y = np.linspace(y0, y1, m); i = lambda u, v: u * m + v; return np.array([(r * np.sin(u), v, r * np.cos(u)) for u in a for v in y]), np.array([t for u in range(n - 1) for v in range(m - 1) for t in ((i(u, v), i(u + 1, v), i(u + 1, v + 1)), (i(u, v), i(u + 1, v + 1), i(u, v + 1)))])
+        body, cloth, belt = strip(.09, 0, .3, 41, 31), strip(.1, 0, .3, 41, 31), strip(.1035, .14, .16, 9, 2); P = np.concatenate([cloth[0], belt[0]]); F = np.concatenate([cloth[1], belt[1] + len(cloth[0])]); fabric = geo.Fabric(P, F); lab = fabric.lab[fabric.w]; S = geo.Surface(*body, None, .03)
+        part = SimpleNamespace(id='a', place='ear', fabric=fabric, rigid=np.zeros(2, bool)); co = dict(i=np.zeros(0, int), I=np.zeros((0, 3), int), B=np.zeros((0, 3)), direction=np.zeros(0), ext=np.zeros(0, bool), e=np.zeros(0)); T = SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[part], tr=dict(a=slice(0, len(P))), Ssrc=S, target=lambda s: (None, S), seams=np.zeros(0, int), co=co, St_n=lambda X: np.zeros((0, 3)))
+        t, = trims.find(T); self.assertEqual(len(t.vertices), 18); X = P.copy(); b = lab == lab[-1]; X[b] *= [.97, 1, .97]; self.assertGreater(trims.buried(T, 'x', X, t)[0], .2); Z = trims.lay(T, 'x', X); self.assertLess(trims.buried(T, 'x', Z, t)[0], .01); self.assertTrue((Z[~b] == X[~b]).all()); self.assertLessEqual(np.linalg.norm(Z - X, axis=1).max(), trims.FAR + 1e-9)
+        again = trims.lay(T, 'x', Z); self.assertTrue((again == Z).all()); X2 = X.copy(); L2 = trims.lay(T, 'x', X, only=[t]); self.assertLess(trims.buried(T, 'x', L2, t)[0], trims.buried(T, 'x', X, t)[0]); self.assertGreater(trims.noticeable(T, 'x', X, t), 0); self.assertEqual(trims.noticeable(T, 'x', Z, t), 0); self.assertTrue((X == X2).all()); self.assertIs(trims.nearest(T, dict(a=X), 'a', int(np.linalg.norm(X[~b] - X[b][8], axis=1).argmin())), t)
+
+    def test_buckle_is_not_a_ribbon(self):
+        """A solid object laid on the fabric has a back: lifting its points one by one would tear it, so it is left alone."""
+        from lalaweave import geo, trims
+        def sheet(r, w, y0, y1, n, m, back=False): a = np.linspace(-w, w, n); y = np.linspace(y0, y1, m); i = lambda u, v: u * m + v; t = np.array([t for u in range(n - 1) for v in range(m - 1) for t in ((i(u, v), i(u + 1, v), i(u + 1, v + 1)), (i(u, v), i(u + 1, v + 1), i(u, v + 1)))]); return np.array([(r * np.sin(u), v, r * np.cos(u)) for u in a for v in y]), t[:, ::-1] if back else t
+        def outfit(*pieces):
+            P = np.concatenate([p for p, _ in pieces]); o = np.cumsum([0] + [len(p) for p, _ in pieces]); F = np.concatenate([f + k for (_, f), k in zip(pieces, o)]); lab = np.repeat([0] + [1] * (len(pieces) - 1), [len(p) for p, _ in pieces]); return SimpleNamespace(Y=P, T=F, lab=lab, pid=np.zeros(len(P), int), part_list=[SimpleNamespace(id='a', rigid=np.zeros(2, bool))], Ssrc=geo.Surface(*sheet(.09, 1, 0, .3, 41, 31), None, .03))
+        cloth, front, back, panel = sheet(.1, 1, 0, .3, 41, 31), sheet(.104, .4, .14, .16, 9, 3), sheet(.1015, .4, .14, .16, 9, 3, True), sheet(.104, .4, .1, .2, 9, 5); self.assertEqual(len(trims.find(outfit(cloth, panel))), 0); self.assertEqual(len(trims.find(outfit(cloth, front))), 1); self.assertEqual(len(trims.find(outfit(cloth, front, back))), 0)
+
     def test_history(self):
         p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top')); p.shape_list = ('Middy', 'Shini'); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.exam, p.pos = {}, {}, 1100
         with patch('lalaweave.project.tools.apply_edit', lambda T, f, X, o: {k: v + o['amount'] * (1 if f == 'Middy' else 2) for k, v in X.items()}):

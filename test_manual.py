@@ -2,6 +2,7 @@ import json
 import os
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 import numpy as np
 from lalaweave import geo, illustrations, tools
 
@@ -10,7 +11,8 @@ class ManualTools(unittest.TestCase):
     def setUp(self):
         x, faces = illustrations.tube(illustrations._skirt, 24, 21)
         self.part = SimpleNamespace(id='dwn:0', T=faces, Y=x, fabric=geo.Fabric(x,faces))
-        self.model = SimpleNamespace(component=lambda key:self.part)
+        self.model = SimpleNamespace(component=lambda key:self.part, part_list=[self.part])
+        p = patch.object(tools.trims, 'lay_parts', lambda T, shape, X, **k: X); p.start(); self.addCleanup(p.stop)       # no belt here
 
     def run_tool(self, name, value, local=False):
         p = self.part

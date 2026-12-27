@@ -46,10 +46,13 @@ def drawing(tool, w=150, h=150):
     elif tool == 'push_off': a = P * (1 - .16 * np.exp(-((y - .35) / .25) ** 2)[:, None] * R)
     elif tool == 'on_top':
         U, V = tube(lambda t: (.093 + .02 * t, .56 - .17 * t)); a = P.copy(); u = U * [.93, 1, .93]; more_a = ((u * (1 + .09 * np.sin(5 * np.arctan2(U[:, 0], U[:, 2]))[:, None] * R), V, OTHER_SIDE),); more_b = ((U * [1.12, 1, 1.12], V, OTHER_SIDE),)
+    elif tool == 'lay':
+        U, V = tube(lambda t: (.124 + .008 * t, .335 - .035 * t)); u = U * (1 - .09 * (np.sin(7 * np.arctan2(U[:, 0], U[:, 2])) > .3)[:, None] * R); more_a = ((u, V, OTHER_SIDE),); more_b = ((U * [1.03, 1, 1.03], V, OTHER_SIDE),)
     elif tool == 'smooth_out': a = P * (1 + .05 * (np.sin(17 * ang) * np.sin(31 * y))[:, None] * R)
     elif tool == 'softness': a = P * (1 + .22 * np.exp(-((y - .55) / .13) ** 2)[:, None] * R)
     elif tool == 'hang': a = P * (1 - .2 * np.exp(-((y - .5) / .2) ** 2)[:, None] * R)
     elif tool == 'brush': a = P + np.exp(-((ang - .5) ** 2 / .06 + (y - .5) ** 2 / .02))[:, None] * [.05, 0, .07]
+    elif tool == 'smooth_brush': a = P * (1 + .3 * (np.exp(-((ang - .3) ** 2 / .1 + (y - .5) ** 2 / .03)) * (1 + .4 * np.sin(40 * y)))[:, None] * R)
     elif tool == 'original_shape':
         k = tube(lambda t: (.045 + .014 * np.cos(2 * np.pi * t), .014 * np.sin(2 * np.pi * t)), 32, 14); f = lambda s: ((k[0] @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]])) * s + [0, .36, .125], k[1], OR); more_a = (f([.55, 1.5, 1.]),); more_b = (f([1, 1, 1]),)
     elif tool == 'hide_skin': a = P * (1 - .09 * (np.sin(4 * ang + 1) > .8)[:, None] * R)
