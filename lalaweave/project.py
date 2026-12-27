@@ -117,7 +117,7 @@ class Project:
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
         d = dict(version=config.VERSION, dismissed=list(self.dismissed), title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
-        t = self.file_path.with_suffix('.tmp'); t.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8'); t.replace(self.file_path); return self.file_path
+        config.write_whole(self.file_path, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
 
     @classmethod
     def open_project(c, file_path, say=lambda x: None):

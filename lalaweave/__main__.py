@@ -1,6 +1,7 @@
 """python -m lalaweave [file.pmp] | --convert in.pmp --output out.pmp | --prepare | --self-test"""
 import argparse, os, sys
 from pathlib import Path
+from zipfile import BadZipFile
 
 
 def _arguments():
@@ -11,7 +12,8 @@ def _arguments():
     p.add_argument('--member', help='pack to read inside a .zip that contains several')
     p.add_argument('--prepare', action='store_true', help='read the installed bodies'); p.add_argument('--mods', help='Penumbra mod folder'); p.add_argument('--game', help='game folder')
     p.add_argument('--lang', choices=('en', 'fr', 'de')); p.add_argument('--self-test', action='store_true', help='check that the program is complete'); p.add_argument('--log', help='write messages to this file')
-    p.add_argument("--sans-lissage", action="store_true", help="Désactiver le lissage des hauts")
+    p.add_argument("--no-smoothing", action="store_true", help="disable smoothing for tops")
+    p.add_argument("--sans-lissage", dest="no_smoothing", action="store_true", help=argparse.SUPPRESS)
     return p.parse_args()
 
 
@@ -25,12 +27,12 @@ def main():
         if f is None: setattr(sys, n, open(os.devnull, 'w', encoding='utf-8'))
         elif hasattr(f, 'reconfigure'): f.reconfigure(encoding='utf-8', errors='replace')
     a = _arguments()
-    if a.sans_lissage: os.environ["LALAWEAVE_LISSE"] = "0"
+    if a.no_smoothing: os.environ["LALAWEAVE_LISSE"] = "0"
     if a.log: sys.stdout = sys.stderr = open(a.log, 'w', encoding='utf-8', buffering=1)
     if a.log: import faulthandler; faulthandler.enable(sys.stderr)                               # leave a trace after a hard crash
     if hasattr(os, 'nice'): os.nice(5)
     from lalaweave import config, language
-    language.choose(a.lang or language.system_language())
+    language.choose(a.lang or config.read_data().get('language') or language.system_language())
     if a.self_test: from lalaweave.self_check import self_check; return self_check()
     if a.prepare or a.convert:
         from lalaweave import bodies
@@ -44,8 +46,12 @@ def main():
                 p = Project(a.convert, ch, a.shapes.split(','), print, P.internal).convert_all()
                 print(*p.auto, sep='\n')
                 print(p.export_pack(a.output))
+        except BadZipFile:
+            print(language.txt('This file cannot be read: it is damaged, incomplete or not a mod. Download it again, then try once more.'), file=sys.stderr)
+            return 1
         except (ValueError, OSError) as e: print(e, file=sys.stderr); return 1
         return 0
+    if a.lang: config.remember(language=a.lang)
     from lalaweave.interface import main as open_project
     return open_project(a.file, a.lang)
 

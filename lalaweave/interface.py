@@ -1,6 +1,6 @@
 """Lalaweave window: a simple path by default, full tools in advanced mode."""
 from functools import lru_cache
-import json, re, sys, threading, time, traceback
+import errno, json, re, sys, threading, time, traceback, zlib
 from html import escape
 from pathlib import Path
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
@@ -17,9 +17,19 @@ from .pack import NAMES, Pack, archive_entries
 from .viewer import Viewer
 from .eta import Estimate, duration
 COLOURS = [(.78, .40, .39), (.36, .56, .77), (.85, .70, .34), (.47, .68, .49), (.63, .49, .74), (.85, .57, .34), (.42, .68, .70), (.72, .55, .45)]; SKIN = (.89, .76, .68)
-STYLE = Path(__file__).with_name('lalaweave.qss').read_text()
+STYLE = Path(__file__).with_name('lalaweave.qss').read_text(encoding='utf-8')
 
 class Cancelled(Exception): pass
+
+
+DAMAGED = BadZipFile, zlib.error, EOFError, NotImplementedError, json.JSONDecodeError, UnicodeDecodeError
+def reason(e):
+    """What to tell the user about an error, in the language of the interface."""
+    if isinstance(e, DAMAGED): return txt('This file cannot be read: it is damaged, incomplete or not a mod. Download it again, then try once more.')
+    if isinstance(e, FileNotFoundError) and e.filename: return txt('This file no longer exists: {file_path}', file_path=e.filename)
+    if isinstance(e, OSError) and e.errno in (errno.ENOSPC, errno.EDQUOT): return txt('The disk is full. Free some space, then try again.')
+    if isinstance(e, OSError) and e.filename and (isinstance(e, PermissionError) or e.errno == errno.EROFS): return txt('Access to this file or folder is denied: {file_path}', file_path=Path(e.filename).parent if str(e.filename).endswith('.tmp') else e.filename)       # .tmp: the name used while writing says nothing to the user
+    return str(e) if isinstance(e, (ValueError, OSError)) else txt('An unexpected problem occurred.')
 
 
 class Job(QThread):
@@ -32,8 +42,7 @@ class Job(QThread):
     def run(self):
         try: r = self.f(self)
         except Cancelled: self.stopped.emit()
-        except (ValueError, OSError) as e: self.failed.emit(str(e), traceback.format_exc())
-        except Exception as e: self.failed.emit(txt('An unexpected problem occurred.'), traceback.format_exc())
+        except Exception as e: self.failed.emit(reason(e), traceback.format_exc())
         else: self.completed.emit(r)
 
 
@@ -80,6 +89,7 @@ class MainWindow(QMainWindow):
         c = QComboBox(); [c.addItem(n, k) for k, n in LANGUAGES.items()]; c.setCurrentIndex(c.findData(language.code())); c.setAccessibleName('Language'); c.activated.connect(lambda _: self.change_language(c.currentData())); return c
     def change_language(self, l):
         if l == language.code(): return
+        config.remember(language=l)
         language.choose(l); translate_qt(QApplication.instance()); n = MainWindow(); n.new_version = self.new_version; n.setGeometry(self.geometry()); n.show(); QApplication.instance().main_window = n; self.close(); self.deleteLater()
 
     # ----- background work
@@ -107,10 +117,7 @@ class MainWindow(QMainWindow):
                     samples = self.history.setdefault(self.time_key, [])
                     samples.append(round(time.monotonic() - self.wait_start, 2))
                     del samples[:-7]
-                    try:
-                        config.write_data(durations=self.history)
-                    except OSError:
-                        pass
+                    config.remember(durations=self.history)
                 completed(r)
             except Exception:
                 if wait_page: self.go_to(self.before)
@@ -126,7 +133,7 @@ class MainWindow(QMainWindow):
         """Common end of a job. True if the window was waiting for it to close."""
         self.wait_timer.stop()
         self.set_busy(False); self.jobs.remove(t) if t in self.jobs else None
-        if self.closing: self.save_project(); self.close()
+        if self.closing: self.save_project(quiet=True); self.close()
         return self.closing
     def cancel(self):
         self.b_cancel.setEnabled(False); self.l_det.setText(txt('Stopping…'))
@@ -139,9 +146,15 @@ class MainWindow(QMainWindow):
         self.dialog = b
         b.exec()
 
+    def keep_settings(self, **kw):
+        """Settings chosen by the user. True if they were written."""
+        try: config.write_data(**kw); return True
+        except OSError as e: self.show_error(txt('Your settings could not be saved.') + '\n\n' + reason(e)); return False
+
     def closeEvent(self, e):
         if any(t.isRunning() for t in self.jobs):       # close by itself as soon as the work is finished or stopped
             self.closing = True; self.cancel(); self.l_info.setText(txt('Lalaweave will close as soon as this step is finished.')); self.l_det.setText(txt('Lalaweave will close as soon as this step is finished.')); e.ignore(); return
+        if not self.save_or_leave(): self.closing = False; self.l_info.setText(''); e.ignore(); return
         e.accept()
 
     # ----- setup
@@ -150,7 +163,8 @@ class MainWindow(QMainWindow):
         def ch(e, t): return row(e, make_button('Browse…', lambda: (d := QFileDialog.getExistingDirectory(self, txt(t), e.text())) and e.setText(d)))
         w.setLayout(column(row(make_button(txt('‹  Library'), self.show_home) if bodies.ready() else None, None, self.language_menu()), None, label(txt('Lalaweave   /   Settings'), 't'), label('Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.', 's'), label('<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe)'), ch(self.e_mods, 'Penumbra mod folder'), label('<b>Game folder</b> (the one that contains “game”)'), ch(self.e_game, 'Final Fantasy XIV folder'), self._build_updates(), row(None, make_button('Prepare', self.run_setup, True)), None, margin=80, gap=14))
     def run_setup(self):
-        m, j = self.e_mods.text().strip(), self.e_game.text().strip(); config.write_data(mods=m, game_dir=j); self.run_job(lambda d: bodies.run_setup(m, j, d), lambda r: self.show_home(), 'Reading the installed bodies')
+        m, j = self.e_mods.text().strip(), self.e_game.text().strip()
+        if self.keep_settings(mods=m, game_dir=j): self.run_job(lambda d: bodies.run_setup(m, j, d), lambda r: self.show_home(), 'Reading the installed bodies')
 
     # ----- home
     def _build_home(self, w):
@@ -213,8 +227,7 @@ class MainWindow(QMainWindow):
     def choose_folder(self):
         folder = QFileDialog.getExistingDirectory(self,txt('Mods folder'),self.folder.text())
         if folder:
-            config.write_data(last_folder=folder)
-            self.list_files()
+            if self.keep_settings(last_folder=folder): self.list_files()
 
     def list_files(self):
         root = Path(config.read_data().get('last_folder') or Path.home())
@@ -303,12 +316,14 @@ class MainWindow(QMainWindow):
         if f: self.load_mod(f)
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls() and self.pages.currentWidget() in (self.p_home, self.p_choices): e.acceptProposedAction()
-    def dropEvent(self, e): self.load_mod(e.mimeData().urls()[0].toLocalFile())
+    def dropEvent(self, e):
+        f = next((u.toLocalFile() for u in e.mimeData().urls() if u.toLocalFile().lower().endswith(('.pmp', '.zip'))), None)
+        QTimer.singleShot(0, lambda: self.load_mod(f) if f else self.show_error(txt('Drop a .pmp or .zip file saved on your computer.')))       # after the drop: the other program is waiting
     def load_mod(self, f, member=None):
         if self.busy or not f:
             return
         path = Path(f)
-        config.write_data(last_folder=str(path.parent))
+        config.remember(last_folder=str(path.parent))
         if path.suffix.lower() == '.zip' and member is None:
             try:
                 members = archive_entries(path)
@@ -463,8 +478,9 @@ class MainWindow(QMainWindow):
         split.setSizes([265,845,410])
         self.editor_split = split
         self.mod_toggle.setChecked(True)
-        w.setLayout(column(self.footer, split, self.toolbar, self.l_info, margin=14,gap=10))
-        w.layout().setStretch(1,1)
+        self.l_unsaved = label('', 'warn'); self.unsaved_bar = page(row(self.l_unsaved, make_button('Save again', self.save_project))); self.unsaved_bar.layout().setStretch(0, 1); self.unsaved_bar.layout().setContentsMargins(0, 0, 0, 0); self.unsaved_bar.hide()
+        w.setLayout(column(self.footer, self.unsaved_bar, split, self.toolbar, self.l_info, margin=14,gap=10))
+        w.layout().setStretch(2,1)
 
     def filter_parts(self,term):
         shown = 0
@@ -528,8 +544,7 @@ class MainWindow(QMainWindow):
         self.turn(0)
         self.go_to(self.p_outfit)
         self.refresh()
-        try: p.save_project()
-        except OSError as e: self.show_error(txt('The outfit could not be saved: {reason}', reason=e))
+        self.save_project()
     def show_textures(self, on):
         p = self.p; self.b_references.setChecked(not on); self.b_textures.setChecked(on)
         def ready(r):
@@ -545,15 +560,28 @@ class MainWindow(QMainWindow):
     def shape_name(self): return self.c_shape.currentText() or self.p.shape_list[0]
     def turn(self, a): self.cam.yaw, self.cam.pitch, self.cam.cam_height = a, 0., .95; self.cam.centre = np.array([0, .40, 0]); self.v1.update(); self.v2.update()
     def leave(self):
+        if not self.save_or_leave(True): return
         if hasattr(self, "timer"): self.timer.stop()
         self.tmp = self.tool = None
-        self.save_project()
         self.sections.button(0).setChecked(True)
         self.library.setCurrentIndex(0)
         self.show_home()
-    def save_project(self):
+    unsaved = ''       # why the last changes are not on the disk
+    def save_project(self, quiet=False):
+        """Write the project. True if it is on the disk. Otherwise the outfit page says so until it is; the first time, a message too, unless quiet."""
+        why = ''
         try: self.p and self.p.save_project()
-        except OSError: pass
+        except (OSError, ValueError) as e: why = reason(e)
+        first = why and not self.unsaved; self.unsaved = why; self.l_unsaved.setText(why and txt('Your changes are not saved.') + ' ' + why); self.unsaved_bar.setVisible(bool(why))
+        if first and not quiet: QTimer.singleShot(0, lambda: self.unsaved and self.show_error(txt('Your changes could not be saved.') + '\n\n' + self.unsaved + '\n\n' + txt('Nothing is lost as long as this window stays open. Once the problem is solved, click “Save again”.')))       # once the outfit is drawn
+        return not why
+    def save_or_leave(self, again=False):
+        """Before leaving an outfit. False: the user stays. again: write it even if the last time went well."""
+        while self.p and (again or self.unsaved) and not self.save_project(quiet=True):
+            b = QMessageBox(QMessageBox.Warning, self.windowTitle(), txt('Your changes could not be saved.') + '\n\n' + self.unsaved, parent=self); b.setInformativeText(txt('If you leave now, the changes made since the last save are lost.')); retry = b.addButton(txt('Save again'), QMessageBox.AcceptRole); out = b.addButton(txt('Leave without saving'), QMessageBox.DestructiveRole); stay = b.addButton(txt('Stay here'), QMessageBox.RejectRole); b.setDefaultButton(retry); b.setEscapeButton(stay); self.dialog = b; b.exec()
+            if b.clickedButton() is out: self.p = None; self.unsaved = ''; self.unsaved_bar.hide()
+            elif b.clickedButton() is not retry: return False
+        return True
 
     def refresh(self):
         """Replay the current edits without running the retired diagnostic panel."""
@@ -868,8 +896,8 @@ class MainWindow(QMainWindow):
         f, _ = QFileDialog.getSaveFileName(self, txt('Create the pack'), str(self.unused_name()), txt('Penumbra pack (*.pmp)'), options=QFileDialog.DontConfirmOverwrite)
         if f: self.write_data(f if f.lower().endswith('.pmp') else f + '.pmp')
     def write_data(self, f):
-        config.write_data(outputs=str(Path(f).parent)); p = self.p
-        def completed(r): p.save_project(); self.go_to(self.p_outfit); b = QMessageBox(QMessageBox.Information, txt('Pack created'), txt('<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest shape as in FluxHD2.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.', pack=Path(r).name), parent=self); d = b.addButton(txt('Open the folder'), QMessageBox.ActionRole); b.addButton(txt('Close'), QMessageBox.AcceptRole); self.dialog = b; b.exec(); b.clickedButton() is d and QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(r).parent)))
+        config.remember(outputs=str(Path(f).parent)); p = self.p
+        def completed(r): saved = self.save_project(quiet=True); self.go_to(self.p_outfit); b = QMessageBox(QMessageBox.Information, txt('Pack created'), txt('<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest shape as in FluxHD2.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.', pack=Path(r).name), parent=self); saved or b.setInformativeText(txt('The pack is complete, but your project could not be saved.') + '\n\n' + self.unsaved); d = b.addButton(txt('Open the folder'), QMessageBox.ActionRole); b.addButton(txt('Close'), QMessageBox.AcceptRole); self.dialog = b; b.exec(); b.clickedButton() is d and QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(r).parent)))
         self.run_job(lambda d: p.export_pack(f), completed, 'Creating the pack')
     def about(self):
         dialog = QDialog(self)
@@ -906,7 +934,7 @@ class MainWindow(QMainWindow):
         """Settings: look for a new version now, or once a day when the program opens."""
         self.b_update = make_button('Look for an update', self.look_for_update)
         if updates.in_flatpak(): self.b_update.setText(txt('Open the download page')); return row(self.b_update, None)
-        c = QCheckBox(txt('Look for a new version once a day, when the program opens')); c.setToolTip(txt('Only the list of versions on GitHub is read.')); c.setChecked(config.read_data().get('updates', True) is not False); c.toggled.connect(lambda v: config.write_data(updates=v)); return row(c, None, self.b_update)
+        c = QCheckBox(txt('Look for a new version once a day, when the program opens')); c.setToolTip(txt('Only the list of versions on GitHub is read.')); c.setChecked(config.read_data().get('updates', True) is not False); c.toggled.connect(lambda v: self.keep_settings(updates=v)); return row(c, None, self.b_update)
     def look_for_update(self, manual=True):
         if manual and updates.in_flatpak(): QDesktopServices.openUrl(QUrl(updates.PAGE)); return
         if manual: self.b_update.setEnabled(False); self.b_update.setText(txt('Looking…'))
@@ -931,7 +959,7 @@ class MainWindow(QMainWindow):
         if not d or self.busy or self.closing or not (manual or self.pages.currentWidget() is self.p_home): return
         if QApplication.activeModalWidget() or QApplication.activePopupWidget(): QTimer.singleShot(1000, lambda: self.offer_update(manual)); return
         self.new_version = None; D = QDialog(self); D.setWindowTitle(txt('New version')); D.resize(620, 520); t = QTextBrowser(); t.setOpenExternalLinks(True); t.setMarkdown(d['notes']); size = d['file'] and round(d['file']['size'] / 1000000)
-        def skip(): config.write_data(skipped_version=d['version']); D.reject()
+        def skip(): config.remember(skipped_version=d['version']); D.reject()
         D.setLayout(column(label(txt('{name} {version} is available', name=updates.NAME, version=d['version']), 't'), label(txt('You have version {version}.', version=config.VERSION), 's'), t, label(txt('The file ({size} MB) goes to your downloads folder. The version you are using stays where it is.', size=size) if size else txt('The download page opens in your browser.'), 's'), row(make_button('Skip this version', skip), None, make_button('Later', D.reject), make_button('Download', D.accept, True)), margin=20, gap=12)); self.dialog = D
         if D.exec() != QDialog.Accepted: return
         if not d['file']: QDesktopServices.openUrl(QUrl(d['page'])); return
@@ -958,7 +986,7 @@ def translate_qt(a):
 
 
 def application(lang=None):
-    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Lalaweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('local-lalaweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('lalaweave.svg')))); language.choose(lang or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#15161e'))
+    QSurfaceFormat.setDefaultFormat(renderer.format_gl()); a = QApplication(sys.argv[:1]); a.setApplicationName('Lalaweave'); a.setApplicationVersion(config.VERSION); a.setDesktopFileName('io.github.rootcaster.Lalaweave' if getattr(sys, 'frozen', False) else 'local-lalaweave'); a.setWindowIcon(QIcon(str(Path(__file__).with_name('lalaweave.svg')))); language.choose(lang or config.read_data().get('language') or language.system_language()); translate_qt(a); a.setStyle('Fusion'); a.styleHints().setColorScheme(Qt.ColorScheme.Dark); q = QPalette(QColor('#15161e'))
     for r, c in ((QPalette.Window, '#15161e'), (QPalette.WindowText, '#efeffa'), (QPalette.Base, '#222432'), (QPalette.Text, '#efeffa'), (QPalette.Button, '#222432'), (QPalette.ButtonText, '#efeffa'), (QPalette.ToolTipBase, '#222432'), (QPalette.ToolTipText, '#efeffa'), (QPalette.Highlight, '#7357ac')): q.setColor(r, QColor(c))
     a.setPalette(q); a.setStyleSheet(STYLE); return a
 

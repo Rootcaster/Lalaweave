@@ -10,4 +10,4 @@ La bibliothèque liste les PMP du dossier choisi, sans parcourir les sous-dossie
 
 La préparation permet de choisir les pièces et les morphologies. Après conversion, le panneau Visibilité filtre les options du mod pour les deux aperçus. Réinitialiser restaure les valeurs du mod. Les options sont conservées dans le PMP. Décocher Comparer masque la vue d’origine. Les séparateurs se déplacent avec la souris. Diagnostic donne accès aux points détectés et Retouches aux outils avancés.
 
-Le lissage est actif par défaut. Pour comparer, relancer avec `./Lalaweave.sh --sans-lissage` et reconvertir la même variante.
+Le lissage est actif par défaut. Pour comparer, relancer avec `./Lalaweave.sh --no-smoothing` et reconvertir la même variante.

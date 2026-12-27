@@ -129,7 +129,7 @@ def run_setup(mods, game_dir, say=print):
     for f in SHAPES: (c / f'top_{f}.mdl').write_bytes(pick_one('/' + f.lower() + '/', 'c1201e0000_top'))
     (c / 'dwn.mdl').write_bytes(pick_one('/closed/', 'c1201e0000_dwn')); (c / 'glv.mdl').write_bytes(pick_one('c1201e0000_glv')); (c / 'sho.mdl').write_bytes(pick_one('c1201e0000_sho'))
     say('FluxHD2 : ' + flux.name)
-    s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; n = 0
+    s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; current = set(); n = 0
     for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*')), ('Neolithe', ('*[Nn][eéEÉ]olithe*',))):
         for d in dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True)):
             fs = (_neolithe_models(d) if family == 'Neolithe' else
@@ -149,10 +149,16 @@ def run_setup(mods, game_dir, say=print):
                 suffix = '_e0279' if f.stem.startswith('c0201e0279_') else ''
                 name = f'{pl}_{family}_{geo_h}{suffix}'
                 _save(s / (name + '.npz'), p)
+                current.add(name)
                 (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
-            if family != 'YAB+' or any(x.name.startswith('dwn_YAB+') for x in s.iterdir()): break
+            if family != 'YAB+' or any(name.startswith('dwn_YAB+') for name in current): break
     if not n: raise ValueError(txt('No female Hyur body (Rue+, YAB+, Tre+, Bibo+ or Neolithe) was found in this folder.'))
+    # Only prune generated references after a successful scan.
+    for old in s.glob('*.npz'):
+        if old.stem not in current and re.fullmatch(r'(top|dwn|sho|glv)_[^_]+_[0-9a-f]{10}(_e0279)?', old.stem):
+            old.unlink()
+            old.with_suffix('.txt').unlink(missing_ok=True)
     (DATA / 'ready.json').write_text(json.dumps(dict(bodies=n, flux=flux.name), ensure_ascii=False), encoding='utf-8'); say(txt('{n} bodies ready', n=n)); return n
 
 
@@ -163,7 +169,9 @@ def installed(): return {f.name.split('_')[1].rstrip('+').lower() for f in (DATA
 class Catalogue:
     def __init__(self): self.f = sorted((DATA / 'sources').glob('*.npz')); self.c = {}
     def read_data(self, f):
-        if f not in self.c: self.c[f] = _load(f)
+        if f not in self.c:
+            # run_setup only accepts b0001_bibo. Older catalogues have no layout field.
+            self.c[f] = dict(_load(f), layout='bibo')
         return self.c[f]
     def title(self, f): return f.with_suffix('.txt').read_text(encoding='utf-8')
     def _game_reference(self, place):
@@ -325,11 +333,18 @@ def target(shape_name):
 
 def landmarks(cat, choice, shape_name, say=lambda s: None):
     """Landmarks for a set of source bodies, cached on disk."""
-    entry_path = hashlib.md5(('2' + '|'.join(choice[p].name for p in PLACES) + shape_name).encode()).hexdigest()[:12]; f = DATA / 'fits' / (entry_path + '.npz')
+    tgt = target(shape_name)
+    h = hashlib.md5(('3' + '|'.join(choice[p].name for p in PLACES) + shape_name).encode())
+    # Other shapes start from the Middy fit, so both targets affect the result.
+    for mesh in ([tgt] if shape_name == 'Middy' else [tgt, target('Middy')]):
+        for key in ('P', 'T'):
+            h.update(mesh[key].tobytes())
+    f = DATA / 'fits' / (h.hexdigest()[:16] + '.npz')
     if not f.exists():
         f.parent.mkdir(exist_ok=True); src = merge([cat.read_data(choice[p]) for p in PLACES]); dep = None
         if shape_name != 'Middy': dep = Field(landmarks(cat, choice, 'Middy', say))(src['P'], regions(src['W'], src['bone_names']))
-        r = fit_bodies(src, target(shape_name), say, dep); tmp = f.with_suffix('.tmp.npz'); np.savez(tmp, **r); tmp.replace(f)
+        r = fit_bodies(src, tgt, say, dep)
+        config.write_whole(f, lambda stream: np.savez(stream, **r))
     return dict(np.load(f))
 
 
@@ -337,12 +352,39 @@ def landmarks(cat, choice, shape_name, say=lambda s: None):
 def _toe(p): return sum((p['W'][:, k] for k, o in enumerate(p['bone_names']) if o.startswith(('j_asi_e', 'iv_asi'))), np.zeros(len(p['P'])))
 
 
+def two_halves(p):
+    """Does the texture show each side of the body in its own half, one the mirror image of the other? In the one of the game, both sides share one drawing."""
+    return p.get('layout', '') not in ('', 'a')
+
+
+def _closest(P, Q): d = geo.d2(Q, P); j = d.argmin(1); return j, d[np.arange(len(Q)), j]
+
+
+class FootPose(dict):
+    """Rotations by joint and side. Only a recovered pose needs the extra shoe fit."""
+    mirrored = False
+
+
 def foot_pose(model, skin):
     """Rotations of the mod's foot and toes relative to the resting foot, or None if the foot is flat."""
-    i = np.linspace(0, len(skin['P']) - 1, min(len(skin['P']), 2500)).astype(int); q = np.c_[skin['UV'][i] % 1, (skin['P'][i, 0] > 0) * 9.]; c = np.c_[model['UV'] % 1, (model['P'][:, 0] > 0) * 9.]; d = geo.d2(q, c); j = d.argmin(1); ok = d[np.arange(len(i)), j] < 1e-5
+    i = np.linspace(0, len(skin['P']) - 1, min(len(skin['P']), 2500)).astype(int); q = np.c_[skin['UV'][i] % 1, (skin['P'][i, 0] > 0) * 9.]; c = np.c_[model['UV'] % 1, (model['P'][:, 0] > 0) * 9.]; j, d = _closest(c, q)
+    ok = d < 1e-5
+    # Preserve the exact rotation of already recognised heels, including Shift.
+    pose = _fit_pose(model, skin, i, j, ok)
+    if pose is not None or not two_halves(model): return pose
+    lost = np.flatnonzero(~ok)
+    if not len(lost): return None
+    q[lost, 0] = 1 - q[lost, 0]
+    j[lost], d[lost] = _closest(c, q[lost])
+    pose = _fit_pose(model, skin, i, j, d < 1e-5)
+    if pose is not None: pose.mirrored = True
+    return pose
+
+
+def _fit_pose(model, skin, i, j, ok):
     A, B = model['P'][j[ok]], skin['P'][i[ok]]
     if ok.sum() < 150 or np.median(np.linalg.norm(A - B, axis=1)) < .006: return None
-    b = _toe(model)[j[ok]]; r = {}
+    b = _toe(model)[j[ok]]; r = FootPose()
     for c in (0, 1):
         for k, m in (('foot', b < .3), ('toe', b > .7)):
             m = m & ((A[:, 0] > 0) == bool(c)) & (A[:, 1] < .16)

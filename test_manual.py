@@ -100,3 +100,92 @@ class ManualTools(unittest.TestCase):
         next(iter(w.c_shapes.values())).setChecked(True)
         self.assertTrue(w.convert_action.isEnabled())
         w.close()
+
+    def test_settings_and_messages(self):
+        """The settings survive a damaged file, and an error says what is wrong."""
+        import tempfile
+        from pathlib import Path
+        from zipfile import BadZipFile
+        from lalaweave import config, interface as ui
+        with tempfile.TemporaryDirectory() as d, patch.object(config, 'BASE', Path(d)), patch.object(config, 'SETTINGS', Path(d) / 'settings.json'):
+            config.write_data(mods='é'); self.assertEqual(config.write_data(game_dir='B'), dict(mods='é', game_dir='B')); self.assertEqual([x.name for x in Path(d).iterdir()], ['settings.json'])
+            for damaged in ('null', '[]', '{"mods": "A', ''):
+                config.SETTINGS.write_text(damaged, encoding='utf-8'); self.assertEqual(config.read_data(), {}); self.assertEqual(config.write_data(mods='A'), dict(mods='A'))
+        self.assertEqual(ui.reason(BadZipFile('x')), ui.reason(EOFError())); self.assertNotIn('Errno', ui.reason(FileNotFoundError(2, 'x', 'a.pmp'))); self.assertIn('a.pmp', ui.reason(PermissionError(13, 'x', 'a.pmp')))
+        self.assertEqual(ui.reason(FileNotFoundError('own words')), 'own words'); self.assertEqual(ui.reason(ValueError('own words')), 'own words'); self.assertEqual(ui.reason(KeyError('x')), ui.txt('An unexpected problem occurred.'))
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM')=='offscreen','offscreen Qt')
+    def test_failed_save(self):
+        """A project that cannot be written: the window says it, keeps saying it, and asks before leaving."""
+        import errno, tempfile
+        from pathlib import Path
+        from lalaweave import interface as ui
+        app = ui.QApplication.instance() or ui.application()
+        def wait_for(predicate):
+            end = ui.time.monotonic() + 10
+            while predicate():
+                self.assertLess(ui.time.monotonic(), end, 'The save dialog did not finish')
+                app.processEvents()
+        class Outfit:
+            full = True; saves = 0; file_path = None
+            def save_project(self):
+                if self.full: raise OSError(errno.ENOSPC, 'No space left on device')
+                self.saves += 1
+            def export_pack(self, f): return f
+        with tempfile.TemporaryDirectory() as d, patch.object(ui.config, 'BASE', Path(d)), patch.object(ui.config, 'SETTINGS', Path(d) / 'settings.json'), patch.object(ui.config, 'PROJECTS', Path(d) / 'projects'):
+            w = ui.MainWindow(); w.show(); w.go_to(w.p_outfit); said = []; asked = []; answers = []
+            def answer(b):       # stands for the click of the user
+                asked.append(b.text() + b.informativeText()); wanted = answers.pop(0)
+                if wanted == 'Save again': w.p.full = False
+                b.answer = next(x for x in b.buttons() if x.text() == ui.txt(wanted)); return 0
+            with patch.object(ui.QMessageBox, 'exec', answer), patch.object(ui.QMessageBox, 'clickedButton', lambda b: b.answer), patch.object(w, 'show_error', lambda m, d='': said.append(m)):
+                # an edit: one message, and a bar that stays
+                w.p = p = Outfit(); self.assertFalse(w.save_project()); w.save_project(); app.processEvents(); self.assertEqual(len(said), 1); self.assertIn(ui.txt('The disk is full. Free some space, then try again.'), said[0]); self.assertTrue(w.unsaved_bar.isVisible())
+                # leaving or closing: the user can stay, and nothing is lost
+                answers[:] = ['Stay here']; w.leave(); self.assertIs(w.p, p); self.assertIs(w.pages.currentWidget(), w.p_outfit)
+                answers[:] = ['Stay here']; self.assertFalse(w.close()); self.assertTrue(w.isVisible())
+                # the pack is made, the project is not: both are said
+                answers[:] = ['Close']; w.write_data(str(Path(d) / 'a.pmp'))
+                wait_for(lambda: w.busy or answers)
+                self.assertIn('a.pmp', asked[-1]); self.assertIn(ui.txt('The pack is complete, but your project could not be saved.'), asked[-1])
+                # solved: saved at once, and the bar goes away
+                answers[:] = ['Save again']; self.assertTrue(w.save_or_leave()); self.assertEqual(p.saves, 1); self.assertFalse(w.unsaved_bar.isVisible()); n = len(asked)
+                p.full = True; w.save_project(quiet=True); p.full = False; w.save_project(); self.assertFalse(w.unsaved_bar.isVisible())
+                # given up: the window closes; and a window with nothing to save closes without a question
+                p.full = True; w.save_project(quiet=True); answers[:] = ['Leave without saving']; self.assertTrue(w.close()); self.assertIsNone(w.p); self.assertEqual(len(asked), n + 1)
+                w.show(); self.assertTrue(w.close()); self.assertEqual(len(asked), n + 1); app.processEvents(); self.assertEqual(len(said), 1)
+                # closing during a job that ends without being able to save
+                w.show(); w.p = p = Outfit(); w.run_job(lambda d: ui.time.sleep(.1), lambda r: None); answers[:] = ['Stay here']; self.assertFalse(w.close())
+                wait_for(lambda: w.busy)
+                self.assertFalse(w.closing); self.assertTrue(w.isVisible()); self.assertIs(w.p, p); self.assertEqual(answers, [])
+                # settings: habits never stop the work, choices are explained
+                with patch.object(ui.config, 'write_whole', side_effect=PermissionError(errno.EACCES, 'x', str(Path(d) / 'abc.tmp'))):
+                    self.assertEqual(ui.config.remember(a=1), dict(ui.config.read_data(), a=1)); said.clear(); self.assertFalse(w.keep_settings(a=1)); self.assertIn(d, said[0]); self.assertNotIn('.tmp', said[0])
+                w.p = None; w.unsaved = ''; w.close()
+
+    def test_language_at_start(self):
+        """A real start: the option wins, then the language that was kept, then the one of the computer."""
+        import json, subprocess, sys, tempfile
+        from pathlib import Path
+        start = """
+import sys
+from PySide6.QtCore import QTimer
+from lalaweave import __main__ as m, language, interface
+show = interface.MainWindow.show
+def show_and_close(window):
+    show(window)
+    QTimer.singleShot(50, window.close)
+interface.MainWindow.show = show_and_close
+sys.argv = ['lalaweave'] + sys.argv[1:]
+result = m.main()
+print('language', language.code())
+sys.exit(result)
+"""
+        def language_of(kept, *options):
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / 'settings.json').write_text(json.dumps(dict(updates=False, **kept)), encoding='utf-8')
+                r = subprocess.run([sys.executable, '-c', start, *options], env={**os.environ, 'LALAWEAVE_HOME': d, 'QT_QPA_PLATFORM': 'offscreen', 'LC_ALL': 'fr_FR.UTF-8', 'LANGUAGE': 'fr'}, cwd=Path(__file__).parent, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn('language ', r.stdout, r.stderr); return r.stdout.split('language ')[-1].strip()
+        self.assertEqual(language_of(dict(language='de')), 'de'); self.assertEqual(language_of(dict(language='de'), '--lang', 'en'), 'en')
+        if sys.platform.startswith('linux'): self.assertEqual(language_of({}), 'fr')

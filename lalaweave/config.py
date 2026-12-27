@@ -1,7 +1,7 @@
 """User folders and settings."""
-import json, os, re, sys
+import json, os, re, sys, tempfile
 from pathlib import Path
-VERSION = '1.0.0-beta.9'
+VERSION = '1.0.0-beta.10'
 
 
 def _base():
@@ -15,13 +15,29 @@ DATA = BASE / 'app_data'; PROJECTS = BASE / 'projects'; SETTINGS = BASE / 'setti
 
 
 def read_data():
-    try: return json.loads(SETTINGS.read_text(encoding='utf-8'))
+    try: d = json.loads(SETTINGS.read_text(encoding='utf-8'))
     except (OSError, ValueError): return {}
+    return d if isinstance(d, dict) else {}
+
+
+def write_whole(file_path, how):
+    """Write a file under another name, then put it in place: it is complete or absent, even with two windows open. how: called with the open file."""
+    f = Path(file_path); h, tmp = tempfile.mkstemp('.tmp', dir=f.parent)
+    try:
+        with os.fdopen(h, 'wb') as o: how(o)
+        os.replace(tmp, f)
+    finally: Path(tmp).unlink(missing_ok=True)
 
 
 def write_data(**kw):
     BASE.mkdir(parents=True, exist_ok=True); d = {**read_data(), **kw}
-    SETTINGS.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding='utf-8'); return d
+    write_whole(SETTINGS, lambda o: o.write(json.dumps(d, ensure_ascii=False, indent=2).encode())); return d
+
+
+def remember(**kw):
+    """Small habits, such as the last folder: if they cannot be written, the work goes on without them."""
+    try: return write_data(**kw)
+    except OSError: return {**read_data(), **kw}
 
 
 def _native(p):

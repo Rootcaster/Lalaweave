@@ -23,6 +23,38 @@ class Checks(unittest.TestCase):
         out = self.d / 'out.pmp'; pack.write_data(out, dict(top=i), dict(top={s: b'x' for s in shapes}), '1')
         with ZipFile(out) as z: return json.loads(z.read('default_mod.json')), [json.loads(z.read(n)) for n in sorted(z.namelist()) if n.startswith('group_')]
 
+    def test_heels_whose_feet_share_one_texture(self):
+        """Both feet drawn with the texture of the same one: each is still recognised as arched. In the texture of the game, where the two sides share one drawing, nothing is looked for in the mirror image."""
+        from lalaweave import bodies
+        v, z = (g.ravel() for g in np.meshgrid(np.linspace(0, 1, 14), np.linspace(0, 1, 30))); n = len(v); i = np.arange(n).reshape(30, 14); a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel(); T = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+        one = np.c_[.05 + .05 * v, .02 + .02 * np.sin(3 * v), -.08 + .2 * z]; u = np.c_[.05 + .3 * v, .1 + .3 * z]; left = u * [-1, 1] + [1, 0]; toe = np.tile(z > .7, 2).astype(float)
+        def feet(P, right, left, layout): return dict(P=np.concatenate([P * [-1, 1, 1], P]), T=np.concatenate([T, T[:, ::-1] + n]), UV=np.concatenate([right, left]), W=np.c_[1 - toe, toe], bone_names=['j_asi_d_l', 'j_asi_e_l'], layout=layout)
+        r = np.radians(25); R = np.array([[1, 0, 0], [0, np.cos(r), -np.sin(r)], [0, np.sin(r), np.cos(r)]]); body = feet(one, u, left, 'bibo'); angle = lambda p, k: np.degrees(np.arccos((np.trace(p[k][0]) - 1) / 2))
+        for mirrored, uv in enumerate(((u, left), (u, u), (left, left))):
+            skin = feet(one @ R.T, *uv, 'bibo'); p = bodies.foot_pose(body, skin); self.assertEqual(len(p), 4); [self.assertAlmostEqual(angle(p, k), 25, 3) for k in p]
+            self.assertEqual(p.mirrored, bool(mirrored))
+        game = feet(one, u, u, 'a')
+        self.assertIsNone(bodies.foot_pose(game, feet(one @ R.T, left, left, 'a')))
+        self.assertIsNone(bodies.foot_pose(body, feet(one, u, u, 'bibo')))
+
+    def test_shoe_and_nails_on_recovered_pose(self):
+        from lalaweave import geo, outfit
+        P = np.array([[0., 0., 0.], [.006, 0., 0.], [0., .006, 0.]])
+        T = np.array([[0, 1, 2]])
+        S = geo.Surface(P, T)
+        piece = SimpleNamespace(mat='sho_heels.mtrl', fabric=geo.Fabric(P, T))
+        boot = P - [0., 0., .002]
+        outfit._fit_shoe(piece, boot, S)
+        self.assertTrue((boot[:, 2] > 0).all())
+        piece.mat = 'sho_nails.mtrl'
+        nail = P + [0., 0., .004]
+        outfit._fit_shoe(piece, nail, S)
+        self.assertTrue(((nail[:, 2] > 0) & (nail[:, 2] < .001)).all())
+        np.testing.assert_allclose(nail - nail[0], P)
+        far = P + [0., 0., .1]
+        outfit._fit_shoe(piece, far, S)
+        np.testing.assert_array_equal(far, P + [0., 0., .1])
+
     def test_phrases(self):
         """Never the phrase of the last launch, and the same one until the program is closed."""
         from lalaweave import phrases

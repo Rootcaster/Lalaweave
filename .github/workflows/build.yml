@@ -18,7 +18,7 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - run: python check_texts.py
       - run: python check_project.py
-      - run: python -m unittest test_manual test_updates
+      - run: python -m unittest test_manual test_updates test_catalogue test_drape test_fit_lower test_layers test_navigation test_neolithe test_sliders test_toggles test_zip
         env: {QT_QPA_PLATFORM: offscreen}
       - name: Program
         run: |
@@ -46,6 +46,8 @@ jobs:
         with: {python-version: '${{ env.PYTHON }}'}
       - run: pip install -r requirements.txt pyinstaller
       - run: python check_texts.py
+        env: {PYTHONUTF8: '1'}
+      - run: python check_project.py
         env: {PYTHONUTF8: '1'}
       - run: python -m unittest test_updates
       - name: Program

@@ -21,7 +21,7 @@ def used_texts():
     s = (Path(__file__).parent / 'lalaweave/outfit.py').read_text(encoding='utf-8'); [r.setdefault(x, 'outfit') for x in ('Small details', 'Lower body', 'top', 'legs', 'hands', 'feet', 'Dress', 'Skirt', 'Panties')]
     [r.setdefault(x, 'interface') for x in ('Front', 'Back', 'Side', 'Other side', 'Left or right', 'Down or up', 'Back or front', 'Tilt forward or back', 'Turn around itself', 'Tilt sideways', 'Width', 'Height', 'Depth')]
     [r.setdefault(x, 'help_text') for x in help_text.ABOUT]
-    [r.pop(x, None) for x in ('beta', 'dimension', 'Lalaweave', 'brand', 'eyebrow', 'phrase', 'FluxHD2')]
+    [r.pop(x, None) for x in ('beta', 'dimension', 'Lalaweave', 'brand', 'eyebrow', 'warn', 'phrase', 'FluxHD2')]
     return r
 
 

@@ -70,3 +70,59 @@ class PartialCatalogue(unittest.TestCase):
                 self.assertEqual(self.cat.choose('glv', skin, 'Bibo+')[0], std)
                 self.cat.f = [alt]
                 self.assertEqual(self.cat.choose('glv', skin, 'Bibo+')[0], alt)
+
+
+class Preparation(unittest.TestCase):
+    def test_landmarks_follow_fluxhd2(self):
+        import tempfile
+        import numpy as np
+        from unittest.mock import Mock
+        mesh = dict(P=np.zeros((3, 3)), T=np.array([[0, 1, 2]]), W=np.zeros((3, 0)), bone_names=[], UV=np.zeros((3, 2)))
+        targets = {name: {k: v.copy() for k, v in mesh.items()} for name in bodies.SHAPES}
+        cat = Mock()
+        cat.read_data.return_value = mesh
+        choice = {place: Path(place) for place in bodies.PLACES}
+        with tempfile.TemporaryDirectory() as d, patch.object(bodies, 'DATA', Path(d)), \
+             patch.object(bodies, 'target', side_effect=targets.get), patch.object(bodies, 'Field'), \
+             patch.object(bodies, 'fit_bodies', return_value={'X': mesh['P']}) as fit:
+            bodies.landmarks(cat, choice, 'Vanilla')
+            bodies.landmarks(cat, choice, 'Vanilla')
+            self.assertEqual(fit.call_count, 2)  # Middy and Vanilla, once each
+            targets['Vanilla']['P'][0, 0] += .01
+            bodies.landmarks(cat, choice, 'Vanilla')
+            self.assertEqual(fit.call_count, 3)
+            targets['Middy']['T'][0] = [2, 1, 0]
+            bodies.landmarks(cat, choice, 'Vanilla')
+            self.assertEqual(fit.call_count, 5)
+
+    def test_setup_prunes_only_after_success(self):
+        import tempfile
+        import numpy as np
+        with tempfile.TemporaryDirectory() as d, patch.object(bodies, 'DATA', Path(d)), \
+             patch.object(bodies.sqpack, 'ROOT', ''), patch.object(bodies.sqpack, '_idx', {}), \
+             patch.object(bodies.sqpack, 'read', return_value=b'skeleton'), \
+             patch.object(bodies, '_skeleton', return_value=([], [], [])), \
+             patch.object(bodies, 'read_skin', return_value=dict(P=np.zeros((800, 3)), T=np.zeros((1, 3)), W=np.zeros((800, 1)), bone_names=['a'], UV=np.zeros((800, 2)))):
+            root = Path(d)
+            (root / 'game/sqpack/ffxiv').mkdir(parents=True)
+            for shape in bodies.SHAPES:
+                folder = root / 'FluxHD2' / shape
+                folder.mkdir(parents=True)
+                (folder / 'c1201e0000_top.mdl').touch()
+            for place in ('glv', 'sho', 'dwn'):
+                folder = root / 'FluxHD2/closed'
+                folder.mkdir(exist_ok=True)
+                (folder / f'c1201e0000_{place}.mdl').touch()
+            old = root / 'sources/top_Rue+_1234567890.npz'
+            old.parent.mkdir()
+            old.touch()
+            old.with_suffix('.txt').touch()
+            with self.assertRaises(ValueError):
+                bodies.run_setup(root, root, lambda s: None)
+            self.assertTrue(old.exists())
+            (root / 'Bibo+').mkdir()
+            (root / 'Bibo+/c0201e0000_top.mdl').touch()
+            self.assertEqual(bodies.run_setup(root, root, lambda s: None), 1)
+            self.assertFalse(old.exists())
+            self.assertFalse(old.with_suffix('.txt').exists())
+            self.assertEqual(bodies.installed(), {'bibo'})

@@ -50,6 +50,35 @@ def rename_part(part_list):
 TARGET_SLOTS = ('top', 'dwn', 'glv', 'sho')
 
 
+def _fit_shoe(p, X, S):
+    """Keep the shell outside the arched instep and each nail against its toe."""
+    f = p.fabric
+    if 'nail' in p.mat.lower():
+        # Move each nail as one piece, without changing its curvature.
+        labels = f.lab[f.w]
+        for label in np.unique(labels):
+            mask = labels == label
+            Q = X[mask]
+            if np.ptp(Q, axis=0).max() > .025: continue
+            for _ in range(3):
+                e, d, j = S.signed_distance(Q, fine=True)
+                if not (j >= 0).all() or np.median(d) > .009: break
+                N = geo.unit(S.N[j].mean(0))
+                if np.linalg.norm(N) < .5: break
+                Q += np.clip(.00045 - np.median(e), -.004, .004) * N
+            X[mask] = Q
+        return
+    for _ in range(3):
+        e, d, j = S.signed_distance(X, fine=True)
+        near = (j >= 0) & (e < .0012) & (d < .008) & (e > -.007)
+        if not near.any(): break
+        h = np.zeros(f.n)
+        np.maximum.at(h, f.w[near], .0012 - e[near])
+        h = f.slope(h, X[f.rep], .18)
+        n = geo.unit(f.smooth_out(f.average(np.where((j >= 0)[:, None], S.N[j.clip(0)], 0.)), 6))
+        X += (n * h[:, None])[f.w]
+
+
 class Outfit:
     """Everything that depends on the pack and the chosen variants, before any edit."""
     def __init__(self, pack, choice, say=lambda x: None):
@@ -136,6 +165,8 @@ class Outfit:
         if shape_name not in self.targets:
             ps = [bodies.read_skin((bodies.DATA / 'target' / f).read_bytes(), 'fluxhd_female') for f in (f'top_{shape_name}.mdl', 'dwn.mdl', 'glv.mdl', 'sho.mdl')]
             if self.pose: ps[3] = dict(ps[3], P=bodies.pose_foot(ps[3], self.pose, ps[3]['P'], lala=True))
+            if self.pose and self.pose.mirrored:
+                self.foot_surface = geo.Surface(ps[3]['P'], ps[3]['T'])
             bare_places = [i for i, pl in enumerate(TARGET_SLOTS) if not (pl in self.choice and self.skins.get(pl) is None)]       # boots without a foot, gloves without a hand: the pack will not contain any either
             c = bodies.merge([ps[i] for i in bare_places] or ps); self.targets[shape_name] = (c, geo.Surface(c['P'], c['T'], bodies.neighbour_regions(bodies.regions(c['W'], c['bone_names']))))
         return self.targets[shape_name]
@@ -255,6 +286,8 @@ class Outfit:
             q = self.tr[p.id]
             if movable[q.start]:
                 finish(X[q], p, shape_name, skin["P"], margin)
+                if p.place == 'sho' and self.pose and self.pose.mirrored:
+                    _fit_shoe(p, X[q], self.foot_surface)
         return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
 
     def cover_ankles(self, X, movable):
