@@ -1,6 +1,6 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.7
+# Lalaweave 1.0.0-beta.8
 
 La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
@@ -8,7 +8,7 @@ La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
 Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
 
-[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 7](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.7) · [Sources du site multilingue](docs/)
+[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 8](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.8) · [Sources du site multilingue](docs/)
 
 Linux · `./Lalaweave.sh`
 
