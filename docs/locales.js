@@ -47,13 +47,13 @@ const faq=[
 ]
 const galleries={
 en:[
-['3D comparison','Kata’s Sosick outfit before and after conversion, with the options of the mod','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
+['3D comparison','A dress from the game before and after conversion','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
 ['Textures','Outfit preview with textures','Turn on “Textures” to see the available materials. Dyes and some effects may look different in game.'],
-['Workshop','A selected part and the tools of the workshop','Click a part in the picture or in the list. The 26 tools are sorted in four groups, with a search box.'],
+['Workshop','A selected part and the tools of the workshop','Click a part in the picture or in the list. The 27 tools are sorted in four groups, with a search box.'],
 ['Setup','Size and shape selection','Choose a size for each piece and select the shapes to include in your export.']],
 de:[
-['3D-Vergleich','Katas Sosick-Outfit vor und nach der Konvertierung mit den Optionen des Mods','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
+['3D-Vergleich','Ein Kleid aus dem Spiel vor und nach der Konvertierung','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
 ['Texturen','Outfit mit Texturen','Aktiviere „Texturen“, um die verfügbaren Materialien zu sehen. Färbungen und manche Effekte können im Spiel anders aussehen.'],
-['Werkstatt','Ein ausgewähltes Teil und die Werkzeuge der Werkstatt','Klicke im Bild oder in der Liste auf ein Teil. Die 26 Werkzeuge sind in vier Gruppen sortiert, dazu gibt es ein Suchfeld.'],
+['Werkstatt','Ein ausgewähltes Teil und die Werkzeuge der Werkstatt','Klicke im Bild oder in der Liste auf ein Teil. Die 27 Werkzeuge sind in vier Gruppen sortiert, dazu gibt es ein Suchfeld.'],
 ['Vorbereitung','Größen und Körperformen auswählen','Wähle für jedes Teil eine Größe und lege fest, welche Formen du exportieren möchtest.']]
 }
