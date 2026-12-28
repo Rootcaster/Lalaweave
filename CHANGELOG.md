@@ -1,0 +1,154 @@
+# Changelog
+
+Notable changes of each published version, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the numbers follow [Semantic Versioning](https://semver.org/): new features raise the middle number, fixes raise the last one.
+
+Patch notes in English, French and German: [releases](https://github.com/Rootcaster/Lalaweave/releases).
+
+## [Unreleased]
+
+## [1.0.0-beta.13] - 2026-12-28
+
+### Added
+
+- “Duplicate” next to each project: a second project with the same corrections, to try others without changing the first one.
+- Restore Brush, in the workshop: rub a spot to bring it back to the converted shape, without undoing the other corrections. Older versions refuse to open an outfit that uses it; a copy of the former file is kept in `projects/before`.
+
+### Fixed
+
+- 3D preview: when an enabled option of the mod and its always-present files give the same texture, the option is shown, as in Penumbra.
+- 3D preview: the textures taken from the game are found even when the game folder is not saved in the settings.
+
+## [1.0.0-beta.12] - 2026-12-28
+
+### Added
+
+- Otopop: female Hyur outfits to Otopop, and Otopop outfits to FluxHD2.
+- TexTools packs (`.ttmp2`).
+- Animations of the game in the 3D views (walking, running, sitting, emotes…), with pause.
+- Corrections limited to the size on screen. Older versions apply them to every size; a copy of the former file is kept in `projects/before`.
+- Tool “Move one layer”, for a panel that goes through another one of the same part.
+- Tool “Restore overlapping layers”, experimental, for Otopop tops.
+
+### Fixed
+
+- Textures missing from the 3D view for some mods.
+- Clear message when GitHub limits the requests.
+- A download no longer replaces a file that arrived in the meantime.
+
+## [1.0.0-beta.11] - 2026-12-28
+
+### Changed
+
+- Shorter names for the versions of a mod in a ZIP.
+
+### Fixed
+
+- “Corrections made” opens again after a conversion or when an outfit is resumed.
+
+## [1.0.0-beta.10] - 2026-12-27
+
+### Added
+
+- Yellow bar and “Save again” button when the work cannot be saved, and question before leaving.
+- The chosen language is remembered.
+
+### Changed
+
+- Clear message for a damaged mod.
+
+### Fixed
+
+- High heels are recognised in more mods.
+- Old calculations are no longer reused after an update of FluxHD2, and uninstalled bodies are no longer offered.
+
+## [1.0.0-beta.9] - 2026-12-27
+
+### Added
+
+- Search for a new version on GitHub, once a day at most, and on demand in the settings. It can be turned off.
+
+## [1.0.0-beta.8] - 2026-12-27
+
+### Added
+
+- Neolithe bodies.
+- Models renamed by the pack are read.
+- Hip sizes on one-piece outfits, including Neobelly.
+
+## [1.0.0-beta.7] - 2026-12-27
+
+### Added
+
+- Hands and feet of Bibo+: outfits with gloves or shoes can use Bibo+ alone.
+
+## [1.0.0-beta.6] - 2026-12-27
+
+### Changed
+
+- The message names the slot when a reference is missing.
+
+### Fixed
+
+- Crash when a part of the reference body is missing.
+
+## [1.0.0-beta.5] - 2026-12-27
+
+### Added
+
+- Thirteen more tools (XYZ dimensions, twist, flare, cinch, hem, train…), 26 in all, in four groups with a search box.
+- Version number on the home page.
+
+### Changed
+
+- New workspace: options of the mod on the left, 3D views in the middle, workshop on the right.
+- New colours.
+
+### Fixed
+
+- Belts, straps and braids follow the fabric when it is adjusted.
+- A shirt, a belt and a jacket worn on top of each other are better kept in order.
+
+### Removed
+
+- Check, suggestions and comparison of bodies: the program no longer edits an outfit on its own.
+
+## [1.0.0-beta.4] - 2026-12-27
+
+### Changed
+
+- About a third less memory for a conversion.
+
+## [1.0.0-beta.3] - 2026-12-27
+
+### Fixed
+
+- Skin that showed through tight-fitting bottoms in motion.
+
+## [1.0.0-beta.2] - 2026-12-26
+
+### Added
+
+- Each PMP of a ZIP is listed separately, and can be chosen without extracting it.
+- “False positive” button to hide a warning.
+
+## [1.0.0-beta.1] - 2026-12-26
+
+### Added
+
+- First public version: female Hyur outfits to female Lalafell using FluxHD2.
+- Library, 3D comparison, corrections and PMP export.
+
+[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.13...HEAD
+[1.0.0-beta.13]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13
+[1.0.0-beta.12]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.12
+[1.0.0-beta.11]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.11
+[1.0.0-beta.10]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.10
+[1.0.0-beta.9]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.9
+[1.0.0-beta.8]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.8
+[1.0.0-beta.7]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.7
+[1.0.0-beta.6]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.6
+[1.0.0-beta.5]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.5
+[1.0.0-beta.4]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.4
+[1.0.0-beta.3]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.3
+[1.0.0-beta.2]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.2
+[1.0.0-beta.1]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.1

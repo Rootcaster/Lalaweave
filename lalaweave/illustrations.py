@@ -55,6 +55,8 @@ def drawing(tool, w=150, h=150):
     elif tool == 'hang': a = P * (1 - .2 * np.exp(-((y - .5) / .2) ** 2)[:, None] * R)
     elif tool == 'brush': a = P + np.exp(-((ang - .5) ** 2 / .06 + (y - .5) ** 2 / .02))[:, None] * [.05, 0, .07]
     elif tool == 'smooth_brush': a = P * (1 + .3 * (np.exp(-((ang - .3) ** 2 / .1 + (y - .5) ** 2 / .03)) * (1 + .4 * np.sin(40 * y)))[:, None] * R)
+    elif tool == 'restore_brush':       # two bumps, the brush takes one of them back
+        bump = lambda c, h: (.3 * np.exp(-((ang - c) ** 2 / .1 + (y - h) ** 2 / .02)))[:, None] * R; b = P * (1 + bump(-.45, .72)); a = b + P * bump(.45, .42)
     elif tool == 'original_shape':
         k = tube(lambda t: (.045 + .014 * np.cos(2 * np.pi * t), .014 * np.sin(2 * np.pi * t)), 32, 14); f = lambda s: ((k[0] @ np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]])) * s + [0, .36, .125], k[1], OR); more_a = (f([.55, 1.5, 1.]),); more_b = (f([1, 1, 1]),)
     elif tool == 'remove':       # a pouch taken off

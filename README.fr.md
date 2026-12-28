@@ -58,7 +58,7 @@ Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sé
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les formes de poitrine, sauf si tu coches « … seulement » pour celle qui est affichée.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 28 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les formes de poitrine, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 

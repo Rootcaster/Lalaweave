@@ -25,7 +25,6 @@ SAY = dict(       # sentences of the window that are not the same in every progr
     textures='The real colours of the mod. The skin stays plain, and dyes are not shown.',
     start='Choose a part in the picture or the list, then select a tool.',
     created='<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Activate the matching body and shape.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.',
-    version='Version {number} · Beta {beta}',
 )
 
 

@@ -1,5 +1,5 @@
 """Quick checks without any body, mod or game file: history, packs inside a .zip, "None" options, changed mods, bodies to compare, textures. Usage: python check_project.py"""
-import json, struct, tempfile, unittest
+import json, re, struct, tempfile, unittest
 import numpy as np
 from types import SimpleNamespace
 from pathlib import Path
@@ -203,6 +203,12 @@ class Checks(unittest.TestCase):
         forget_packs(f, made[:1]); self.assertEqual(created_packs(json.loads(f.read_text())), made[1:]); a = forget(f); f.write_text('{}'); b = forget(f)
         self.assertFalse(f.exists()); self.assertTrue(a.exists() and b.exists() and a != b and source.exists() and all(m.exists() for m in made))
 
+    def test_enabled_option_wins(self):
+        """As in Penumbra: the chosen variant, then an enabled option, then what the mod always puts, then the options left aside."""
+        from lalaweave import pictures
+        o = lambda **k: dict(Files=dict(k)); g = dict(Type='Single', DefaultSettings=1, Options=[o(a='off', b='off', c='off', d='off'), o(a='on', b='on')]); p = SimpleNamespace(options=dict(top=[dict(option=o(a='chosen'))]), problem=o(a='always', b='always', c='always'), groups=[g], part_names={n: n for n in ('off', 'on', 'chosen', 'always')})
+        self.assertEqual(pictures._files(p, 'top', 0), dict(a='chosen', b='on', c='always', d='off'))
+
     def test_textures(self):
         from lalaweave import pictures, textures
         def tex(rgba): return struct.pack('<IIHHHH', 0, 0x1450, 2, 2, 1, 1) + bytes(12) + struct.pack('<13I', 80, *[0] * 12) + bytes([rgba[2], rgba[1], rgba[0], rgba[3]]) * 4
@@ -214,11 +220,13 @@ class Checks(unittest.TestCase):
         with patch('lalaweave.pictures._from_game', lambda p: None):
             t = pictures.dress(p, dict(top=0), part); self.assertEqual(t.colour[5, 5].tolist(), [255, 0, 0, 90]); self.assertTrue(t.see_through and not t.one_sided); o['Files'].pop(m % 2); self.assertIsNone(pictures.dress(p, dict(top=0), part))
 
-    def test_patch_notes_of_this_version(self):
-        """Every version comes with its own patch notes, in the three languages: GitHub shows them on the release page."""
-        from lalaweave import config
-        s = (Path(__file__).parent / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}')
+    def test_notes_of_this_version(self):
+        """Every version has its patch notes in the three languages, shown by GitHub on its page, and its place in the changelog and in the application sheet."""
+        from lalaweave import config, updates
+        d = Path(__file__).parent; s = (d / 'packaging' / 'release_notes.md').read_text(encoding='utf-8'); self.assertEqual(s.splitlines()[0], f'# Patch notes · {config.VERSION}'); self.assertIsNotNone(updates.version_key(config.VERSION))
         for l in ('English', 'Français', 'Deutsch'): self.assertIn('\n- ', s.split(f'\n## {l}\n')[1].split('\n## ')[0], l)
+        self.assertIn(f'version="{config.VERSION.replace("-", "~")}"', (d / 'packaging' / 'io.github.rootcaster.Lalaweave.metainfo.xml').read_text(encoding='utf-8'))
+        c = (d / 'CHANGELOG.md').read_text(encoding='utf-8'); self.assertEqual(re.findall(r'(?m)^## \[(\d[^]]*)\]', c)[0], config.VERSION); self.assertIn(f'\n[{config.VERSION}]: ', c)
 
     def test_compared_bodies_do_not_stay_in_memory(self):
         """Dozens of installed bodies are compared with the outfit: none of them may stay loaded, unless it was in use before."""

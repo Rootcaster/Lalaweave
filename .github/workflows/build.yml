@@ -70,5 +70,6 @@ jobs:
         run: test "$(head -1 packaging/release_notes.md)" = "# Patch notes · ${GITHUB_REF_NAME#v}"
       - run: |
           cd f && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" * --prerelease --title "Lalaweave ${GITHUB_REF_NAME#v}" --notes-file ../packaging/release_notes.md
+          stage=; case "$GITHUB_REF_NAME" in *-*) stage=--prerelease;; esac       # 1.0.0-beta.3 is a trial version, 0.2.0 is not
+          gh release create "$GITHUB_REF_NAME" * $stage --title "Lalaweave ${GITHUB_REF_NAME#v}" --notes-file ../packaging/release_notes.md
         env: {GH_TOKEN: '${{ github.token }}'}

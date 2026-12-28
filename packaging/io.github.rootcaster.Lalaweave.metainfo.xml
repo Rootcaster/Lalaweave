@@ -8,10 +8,11 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="io.github.rootcaster"><name>RootCaster</name></developer>
-  <description><p>Converts Penumbra outfits made for female Hyur to female Lalafell using FluxHD2 or Otopop, with a preview and manual adjustments. Beta version.</p></description>
+  <description><p>Converts Penumbra outfits made for female Hyur to female Lalafell using FluxHD2 or Otopop, with a preview and manual adjustments. Still in development.</p></description>
   <launchable type="desktop-id">io.github.rootcaster.Lalaweave.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.0~beta.13" date="2026-12-28" type="development"/>
     <release version="1.0.0~beta.12" date="2026-12-28" type="development"/>
     <release version="1.0.0~beta.11" date="2026-12-28" type="development"/>
     <release version="1.0.0~beta.10" date="2026-12-27" type="development"/>

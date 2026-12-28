@@ -11,6 +11,7 @@ from .language import txt
 
 
 class Project:
+    name = ''       # given by the user to a copy of a project
     def __init__(self, pack_path, choice=None, shape_list=SHAPES, say=lambda x: None, member=None):
         self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); self.shape_list = tuple(shape_list); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
         if 'Otopop' in self.shape_list and (self.shape_list != ('Otopop',) or self.pack.is_oto):
@@ -122,14 +123,14 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = Path(file_path) if file_path else config.PROJECTS / f'{b}.json'; n = 2
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), dismissed=list(self.dismissed), title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), dismissed=list(self.dismissed), title=self.pack.title, name=self.name, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         config.write_whole(self.file_path, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
 
     @classmethod
     def open_project(c, file_path, say=lambda x: None):
         d = json.loads(Path(file_path).read_text(encoding='utf-8')); sizes.check_format(d)
         if not Path(d['source']).exists(): raise FileNotFoundError(txt('The original pack was moved or deleted: {file_path}', file_path=d['source']))
-        s = c(d['source'], _same_variants(d), d['shape_list'], say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = [layers.current(o) for o in d['edits'] + d.get('redo', [])]; s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path)
+        s = c(d['source'], _same_variants(d), d['shape_list'], say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = [layers.current(o) for o in d['edits'] + d.get('redo', [])]; s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path); s.name = d.get('name', '')
         s.dismissed = {tuple(key) for key in d.get("dismissed", [])}
         s.part_names.update({k: v for k, v in d['part_names'].items() if k in s.part_names}); return s
 

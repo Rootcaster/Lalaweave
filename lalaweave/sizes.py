@@ -6,8 +6,8 @@ import json, shutil
 from pathlib import Path
 from . import tools
 from .language import txt
-FORMAT = 2       # of the saved outfits. 1: before the limited edits and the tools below
-NEW_TOOLS = 'layer_move', 'layer_fit'
+FORMAT = 3       # of the saved outfits. 1: before the limited edits and the tools below. 2: with them. 3: with the Restore Brush
+NEW_TOOLS = dict(layer_move=2, layer_fit=2, restore_brush=3)       # the format that brought each of them
 
 
 def fits(only, shape_name):
@@ -20,22 +20,24 @@ def apply(s, shape_name, X, op, change=None):
     """Positions after an edit. change: what replaces tools.apply_edit in a program that has more tools."""
     only = op.get('only')
     if only and not fits(only, shape_name): return X
-    Y = (change or tools.apply_edit)(s.T, shape_name, X, op); return {i: y if reaches(s, op, i, shape_name) else X[i] for i, y in Y.items()} if only else Y
+    if op.get('tool') == 'restore_brush': Y = X | {i: tools.restore(X[i], s.state(shape_name, 0)[i], op) for i in op['ids']}
+    else: Y = (change or tools.apply_edit)(s.T, shape_name, X, op)
+    return {i: y if reaches(s, op, i, shape_name) else X[i] for i, y in Y.items()} if only else Y
 def hiding(s, place, shape_name):
     """Parts chosen with “Hide the skin below”, for the model of this place and size."""
     return {i for o in s.edits[:s.pos] if o['tool'] == 'hide_skin' and reaches(s, o, place, shape_name) for i in o['ids']}
 def names(only): return ' / '.join(', '.join(l) for l in only.values())
 
 
-def format_of(edits): return FORMAT if any('only' in o or o['tool'] in NEW_TOOLS for o in edits) else 1
+def format_of(edits): return max((max(NEW_TOOLS.get(o['tool'], 1), 2 if 'only' in o else 1) for o in edits), default=1)
 def check_format(d):
     if d.get('format', 1) > FORMAT: raise ValueError(txt('This outfit was saved by a newer version of the program. Update it, then open the outfit again.'))
 def keep_former(file_path, edits):
     """Before the first edit that the former versions do not know, a copy of the saved outfit goes to the folder “before”: they can still open that one."""
-    f = Path(file_path)
-    if format_of(edits) == 1: return
+    f = Path(file_path); new = format_of(edits)
+    if new == 1: return
     try:
-        if json.loads(f.read_text(encoding='utf-8')).get('format', 1) > 1: return
+        if json.loads(f.read_text(encoding='utf-8')).get('format', 1) >= new: return
         d = f.parent / 'before'; d.mkdir(exist_ok=True); t = d / f.name; n = 2
         while t.exists(): t = d / f'{f.stem} {n}.json'; n += 1
         shutil.copy2(f, t)

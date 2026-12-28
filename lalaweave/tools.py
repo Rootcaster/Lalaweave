@@ -32,6 +32,7 @@ TOOLS = {
     'hang': ('Hang straight', 'A loose garment sinks in below the chest or at the back, unlike the original.'),
     'brush': ('Push or pull', 'Just one small spot is wrong. Fix it with the mouse.'),
     'smooth_brush': ('Smooth Brush', 'A bump or a fold in one place. Rub it with the mouse until it is flat.'),
+    'restore_brush': ('Restore Brush', 'A correction went too far in one place. Rub it with the mouse to go back to the converted shape.'),
     'original_shape': ('Keep original shape', 'A jewel or buckle is distorted.'),
     **own.TOOLS,
     'hide_skin': ('Hide the skin below', 'Skin pokes out during movement. Not for see-through fabric.'),
@@ -42,7 +43,7 @@ GROUPS = {
     **own.GROUPS,
     'Transform': ('move_part','turn','resize_part','axis_scale','twist','lean'),
     'Tailoring': ('widen','lengthen','flare','cinch','hem','train','hang'),
-    'Sculpt': ('brush','smooth_brush','inflate','relax','flatten','pinch','smooth_out'),
+    'Sculpt': ('brush','smooth_brush','restore_brush','inflate','relax','flatten','pinch','smooth_out'),
     'Fit and layers': ('push_off','on_top','layer_move','lay','softness','original_shape','hide_skin'),
 }
 
@@ -132,16 +133,22 @@ def clear_skin(T, shape_name, X, ids, margin=.001, bone_weights=None, rounds=6):
     return X
 
 
-def rub_weight(p, x, a, b, reach, strength, near):
-    """How strongly a brush going from a to b smooths each point (0..1). near: index of the point under the mouse; what faces the other way, like the back of a sleeve, is left alone."""
+def rub_weight(p, x, a, b, reach, strength, near, small=False):
+    """How strongly a brush going from a to b smooths each point (0..1). near: index of the point under the mouse; what faces the other way, like the back of a sleeve, is left alone. small: buckles and beads count too, each as one block."""
     f = p.fabric; X = f.average(x); d = b - a; t = np.clip((X - a) @ d / max(d @ d, 1e-12), 0, 1); u = np.clip(np.linalg.norm(X - a - t[:, None] * d, axis=1) / reach, 0, 1); w = strength * (1 - u * u) ** 2
     if not p.double: N = geo.unit(f.average(geo.normals_of(x, p.T, f.w))); w = w * np.clip((N @ N[f.w[near]] + .2) / .4, 0, 1); w = np.maximum(w, w[other_face(p)])       # both faces of a thick fabric move together
-    return np.where(p.rigid[f.lab], 0, w)[f.w]
+    if small: most = np.zeros(len(p.rigid)); np.maximum.at(most, f.lab, w)
+    return np.where(p.rigid[f.lab], most[f.lab] if small else 0, w)[f.w]
 
 
 def rub_rounds(p, x, reach):
     """Enough rounds for the smoothing to act at the scale of the brush, whatever the size of the triangles."""
     f = p.fabric; X = f.average(x); m = np.linalg.norm(X[f.a] - X[f.b], axis=1); return int(np.clip(2 * (.3 * reach / max(np.median(m), 1e-5)) ** 2, 1, 60)) if len(m) else 0
+
+
+def restore(x, home, op):
+    """Back to the converted shape, home, where the Restore Brush has passed."""
+    k = np.asarray(op['where_at'], int); w = np.asarray(op['weight'], float)[:, None]; y = x.copy(); y[k] = np.where(w >= 1, home[k], x[k] + w * (home[k] - x[k])); return y
 
 
 def _neighbours_on_edge(f, T):

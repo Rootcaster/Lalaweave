@@ -6,12 +6,12 @@ from .textures import compose, normal_map       # with the known shaders, the bl
 def _files(pack, place, i):
     """{game path: file of the pack}: the chosen variant first, then what Penumbra enables by default, then everything else."""
     from .pack import carriers, norm
-    first = [pack.options[place][i]['option'], pack.problem]; rest = []
+    first = [pack.options[place][i]['option']]; rest = []
     for g in sorted(pack.groups, key=lambda g: -int(g.get('Priority') or 0)):
         d = int(g.get('DefaultSettings') or 0)
         for k, o in enumerate(carriers(g)): (first if (k == d if g.get('Type') == 'Single' else d >> k & 1) else rest).append(o)
     r = {}
-    for o in first + rest:
+    for o in first + [pack.problem] + rest:       # an enabled option wins over what is always there
         for k, v in (o.get('Files') or {}).items():
             if norm(v) in pack.part_names: r.setdefault(norm(k), pack.part_names[norm(v)])
     return r
@@ -20,7 +20,7 @@ def _files(pack, place, i):
 def _from_game(path):
     from . import config, sqpack
     try:
-        if not sqpack.ROOT: sqpack.ROOT = str(config.read_data()['game_dir']) + '/game/sqpack/ffxiv/'
+        if not sqpack.ROOT: sqpack.ROOT = str(config.read_data().get('game_dir') or config.guess_folders()[1]).rstrip('/\\') + '/game/sqpack/ffxiv/'
         folder, _, name = path.rpartition('/'); return sqpack.read(path) or sqpack.read(f'{folder}/--{name}')       # the game stores many textures under a name that starts with --
     except (OSError, KeyError, ValueError): return None
 
