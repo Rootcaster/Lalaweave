@@ -72,6 +72,9 @@ class Smooth:
     INNER, OUTER = .020, .034
 
     def __init__(self, shape_name):
+        if shape_name == 'Otopop':  # FluxHD2-specific relief landmarks
+            self.sides = []
+            return
         ms = mdl.read((DATA / 'target' / f'top_{shape_name}.mdl').read_bytes())[0]; skin = [m for m in ms if 'fluxhd_female' in m.mat]; self.sides = []
         if not skin: return
         P = np.concatenate([m.P for m in skin]); T = np.concatenate([m.tris + k for m, k in zip(skin, np.cumsum([0] + [len(m.P) for m in skin]))]); t = geo.Fabric(P, T); N = geo.normals_of(P, T, t.w); Q = t.average(P); front = (Q[:, 2] > .04) & (np.abs(Q[:, 0]) > .02) & (Q[:, 1] > .52) & (Q[:, 1] < .66)

@@ -12,14 +12,21 @@ RUB = 'smooth_brush', *own.BRUSHES       # brushes that follow the mouse on the 
 class Viewer(QOpenGLWidget):
     spot_clicked = Signal(str, int, object); moved = Signal(); pulled = Signal(object, object, bool); rubbed = Signal(object, bool)
     def __init__(self, heading, cam, ratio=1.):
-        super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = False; self.painter = None; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
+        super().__init__(); self.heading, self.cam, self.k = heading, cam, ratio; self.render_items = []; self.used_texts = []; self.fresh = self.shifted = False; self.painter = None; self.point = None; self.brush = None; self.grip = None; self.initial = None; self.setMinimumSize(260, 380); self.setCursor(Qt.OpenHandCursor)
     def display(self, render_items, used_texts): self.render_items, self.used_texts, self.fresh = render_items, used_texts, True; self.update()
+    def move(self, places):
+        """New points and normals of each displayed mesh, None for those that stay where they are."""
+        for o, k in zip(self.render_items, places):
+            if k is not None: o.P, o.N = k
+        self.shifted = True; self.update()
     def camera(self): return self.cam.duplicate(centre=self.cam.centre * self.k, cam_height=self.seen_height() * self.k)
     def seen_height(self): return max(self.cam.cam_height, getattr(self.cam, 'whole', 0.) * self.height() / max(self.width(), 1))       # whole: width to keep in the picture, however narrow, until the wheel is used
     def initializeGL(self): self.painter = renderer.Painter(); self.fresh = True
     def paintGL(self):
         d = self.devicePixelRatioF(); w, h = int(self.width() * d), int(self.height() * d); GL.glViewport(0, 0, w, h); GL.glClearColor(*BACKDROP, 1); GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
-        if self.fresh: self.painter.load_mod('v', self.render_items); self.fresh = False
+        if self.fresh: self.painter.load_mod('v', self.render_items)
+        elif self.shifted: self.painter.move('v')
+        self.fresh = self.shifted = False
         self.painter.draw('v', self.camera(), w, h); GL.glDisable(GL.GL_DEPTH_TEST); GL.glDisable(GL.GL_CULL_FACE); GL.glUseProgram(0)
         q = QPainter(self); q.setRenderHint(QPainter.Antialiasing); f = QFont(self.font()); f.setBold(True); q.setFont(f); q.setPen(QColor('#deddf6')); q.drawText(14, 26, self.heading)
         if self.point is not None: x, y, _ = self.camera().project_point(np.array([self.point]), self.width(), self.height())[0]; q.setPen(QPen(Qt.white, 5)); q.drawEllipse(QPointF(x, y), 6, 6); q.setPen(QPen(QColor('#2563b8'), 3)); q.drawEllipse(QPointF(x, y), 6, 6)

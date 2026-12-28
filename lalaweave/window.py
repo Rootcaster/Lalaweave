@@ -3,10 +3,12 @@
 The methods grouped under “filled by each program” do nothing here, or the simplest thing."""
 from .widgets import *
 from . import pictures
+from .movement import Movement
 
 
-class Window(QMainWindow):
+class Window(Movement, QMainWindow):
     update_read = Signal(object, bool)
+    viewer = Viewer       # class of the 3D views
     def __init__(self):
         super().__init__(); self.setWindowTitle(NAME); self.resize(1320, 860); self.jobs = []; self.new_version = None; self.update_read.connect(self._update_read); self.p = None; self.busy = False; self.token = 0; self.tmp = None; self.sel = None; self.tool = None; self.hidden_items = set(); self.closing = False
         self.start(); self.pages = QStackedWidget(); self.setCentralWidget(self.pages); self.p_setup, self.p_home, self.p_choices, self.p_wait, self.p_outfit = [self._page(f) for f in (self._build_setup, self._build_home, self._build_choices, self._build_wait, self._build_outfit)]; self._build_more()
@@ -97,7 +99,7 @@ class Window(QMainWindow):
     def cancel(self):
         self.b_cancel.setEnabled(False); self.l_det.setText(txt('Stopping…'))
         for t in self.jobs: t.cancelled = True
-    def set_busy(self, v): self.busy = v; [c.setEnabled(not v) for _, c in self.sizes]; self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.options.setEnabled(not v); self.advanced.setEnabled(not v); self.footer.setEnabled(not v)
+    def set_busy(self, v): self.busy = v; self.c_move.setEnabled(not v); [c.setEnabled(not v) for _, c in self.sizes]; self.b_references.setEnabled(not v); self.b_textures.setEnabled(not v); self.toolbar.setVisible(v); self.options.setEnabled(not v); self.advanced.setEnabled(not v); self.footer.setEnabled(not v)
     def show_error(self, m, d=''):
         b = QMessageBox(QMessageBox.Warning, NAME, m, parent=self)
         if d:
@@ -113,7 +115,7 @@ class Window(QMainWindow):
         if self.stop_skin() or any(t.isRunning() for t in self.jobs):       # close by itself as soon as the work is finished or stopped
             self.closing = True; self.cancel(); self.l_info.setText(txt('{name} will close as soon as this step is finished.', name=NAME)); self.l_det.setText(txt('{name} will close as soon as this step is finished.', name=NAME)); e.ignore(); return
         if not self.save_or_leave(): self.closing = False; self.l_info.setText(''); self.follow_skin(); e.ignore(); return
-        e.accept()
+        self.to_rest(); e.accept()
 
     def update_time(self):
         elapsed = time.monotonic() - self.wait_start
@@ -147,11 +149,11 @@ class Window(QMainWindow):
     def show_home(self):
         self.fill_home()
         self.setWindowTitle(NAME)
-        empty(self.recent); fs = sorted(config.PROJECTS.glob('*.json'), key=lambda f: -f.stat().st_mtime)[:30] if config.PROJECTS.exists() else []; self.t_rec.setText(txt('Your projects will appear here after your first conversion.') if not fs else txt('Resume a conversion'))
+        empty(self.recent); fs = sorted(config.PROJECTS.glob('*.json'), key=lambda f: -f.stat().st_mtime)[:30] if config.PROJECTS.exists() else []; self.t_rec.setText(txt(own.SAY.get('no_projects', 'Your projects will appear here after your first conversion.')) if not fs else txt(own.SAY.get('resume', 'Resume a conversion')))
         for f in fs:
             try: d = json.loads(f.read_text(encoding='utf-8'))
             except ValueError: continue
-            c = QFrame(); c.setObjectName('c'); n = len(d['edits']); packs = project.created_packs(d); c.setLayout(row(column(label(f'<b>{d['title']}</b>', folded=False), label(' · '.join((d['date'], txt('{n} correction' if n < 2 else '{n} corrections', n=n), txt('{n} pack created' if len(d['exports']) < 2 else '{n} packs created', n=len(d['exports'])) if d.get('exports') else txt('no pack yet'))), 's', False), gap=2), None, make_button('Remove from the list', lambda f=f, t=d['title']: self.remove_outfit(f, t), help_text='Your files are not touched.'), *([make_button(own.SAY['delete_pack'], lambda f=f, l=packs: self.delete_packs(f, l), help_text=own.SAY['delete_hint'])] if packs else []), make_button('I saw a problem in game' if d.get('exports') else 'Continue', lambda f=f: self.open_project(f)))); self.recent.addWidget(c)
+            c = QFrame(); c.setObjectName('c'); n = len(d['edits']); packs = project.created_packs(d); c.setLayout(row(column(label(f'<b>{d['title']}</b>', folded=False), label(' · '.join((d['date'], txt(own.SAY.get('edit', '{n} correction') if n < 2 else own.SAY.get('edits', '{n} corrections'), n=n), txt('{n} pack created' if len(d['exports']) < 2 else '{n} packs created', n=len(d['exports'])) if d.get('exports') else txt('no pack yet'))), 's', False), gap=2), None, make_button('Remove from the list', lambda f=f, t=d['title']: self.remove_outfit(f, t), help_text='Your files are not touched.'), *([make_button(own.SAY['delete_pack'], lambda f=f, l=packs: self.delete_packs(f, l), help_text=own.SAY['delete_hint'])] if packs else []), make_button('I saw a problem in game' if d.get('exports') else 'Continue', lambda f=f: self.open_project(f)))); self.recent.addWidget(c)
         self.recent.addStretch(1); self.go_to(self.p_home); QTimer.singleShot(0, self.offer_update)
     def remove_outfit(self, f, title):
         b = QMessageBox(QMessageBox.Question, NAME, txt('Remove <b>{title}</b> from the list?', title=escape(title)), parent=self); b.setInformativeText(txt(own.SAY['removed'])); ok = b.addButton(txt('Remove'), QMessageBox.AcceptRole); b.addButton(txt('Cancel'), QMessageBox.RejectRole); self.dialog = b; b.exec()
@@ -179,9 +181,9 @@ class Window(QMainWindow):
 
     # ----- outfit
     def _build_outfit(self, w):
-        self.cam = renderer.Camera((0, own.VIEW[0], 0), own.VIEW[1]); self.v1, self.v2 = Viewer(txt('Original'), self.cam, own.VIEW[2]), Viewer(txt('Your outfit'), self.cam); [v.moved.connect(lambda: (self.v1.update(), self.v2.update())) for v in (self.v1, self.v2)]; self.v2.spot_clicked.connect(self.on_click); self.v2.pulled.connect(self.drag_fabric); self.v2.rubbed.connect(self.rub_fabric); self.stroke = None
+        self.cam = renderer.Camera((0, own.VIEW[0], 0), own.VIEW[1]); self.v1, self.v2 = self.viewer(txt('Original'), self.cam, own.VIEW[2]), self.viewer(txt('Your outfit'), self.cam); [v.moved.connect(lambda: (self.v1.update(), self.v2.update())) for v in (self.v1, self.v2)]; self.v2.spot_clicked.connect(self.on_click); self.v2.pulled.connect(self.drag_fabric); self.v2.rubbed.connect(self.rub_fabric); self.stroke = None
         self.l_info = label('', 'ok'); self.toolbar = QProgressBar(); self.toolbar.setRange(0, 0); self.toolbar.setFixedHeight(6); self.toolbar.setTextVisible(False); self.sizes = self._build_sizes()
-        for _, c in self.sizes: c.currentTextChanged.connect(lambda f: self.p and f and self.refresh())
+        for _, c in self.sizes: c.currentTextChanged.connect(lambda f: self.p and f and self.change_size())
         views = [make_button(n, lambda a=a: self.turn(a)) for n, a in (('Front', 0), ('Back', 180), ('Side', 90), ('Other side', -90))]
         self.pan = QVBoxLayout(); self.pan.setSpacing(10); self.panel = QScrollArea(); self.panel.setWidgetResizable(True); self.panel.setWidget(page(self.pan)); self.panel.setMinimumWidth(340); self.panel.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.b_undo, self.b_redo = make_button('Undo', self.undo), make_button('Redo', self.redo)
@@ -213,7 +215,7 @@ class Window(QMainWindow):
         canvas.setChildrenCollapsible(False)
         canvas.addWidget(self.v1)
         canvas.addWidget(self.v2)
-        stage = page(column(row(*views, None, self.compare_box), canvas,
+        stage = page(column(row(*views, None, self.compare_box), canvas, self._movement_line(),
             row(self.b_references,self.b_textures,None,*self._skin_line(),make_button(txt('Recenter'),lambda: self.turn(0))), gap=10))
         split = QSplitter(Qt.Horizontal)
         split.setChildrenCollapsible(False)
@@ -229,6 +231,7 @@ class Window(QMainWindow):
         w.layout().setStretch(2,1)
 
     def show_outfit(self, p, message=None):
+        self.forget_moves()
         self.search.clear()
         self.panel.verticalScrollBar().setValue(0)
         self.p = p; self.sel = None; self.textured = False; self.b_references.setChecked(True); self.b_textures.setChecked(False); self.tool = None; self.tmp = None; self.hidden_items = set(); self.v2.point = None; self.v2.brush = None; self.setWindowTitle(NAME + ' · ' + p.pack.title)
@@ -258,6 +261,7 @@ class Window(QMainWindow):
     def leave(self):
         if not self.save_or_leave(True): return
         if hasattr(self, "timer"): self.timer.stop()
+        self.forget_moves()
         self.tmp = self.tool = None
         self.sections.button(0).setChecked(True)
         self.library.setCurrentIndex(0)
@@ -279,8 +283,10 @@ class Window(QMainWindow):
             elif b.clickedButton() is not retry: return False
         return True
 
+    def change_size(self): self.resume = self.moving is not None; self.refresh()
     def refresh(self):
         """Replay the current edits without running the retired diagnostic panel."""
+        self.to_rest()
         p, f = self.p, self.shape_name(); self.token += 1; j = self.token
         def completed(r):
             if j != self.token or p is not self.p: return
@@ -292,6 +298,7 @@ class Window(QMainWindow):
             self.draw()
             self.mode(keep=True)
             self.save_project(); self.computed = p, f; self.follow_skin()       # the skin takes several seconds: it follows
+            if self.resume: self.resume = False; self.start_moving()       # another size, in the same animation
         def replay(d): X = p.state(f); p.T.target(f); return X
         self.run_job(replay, completed)
     def render_items(self, X, source=False, selected=None):
@@ -301,12 +308,16 @@ class Window(QMainWindow):
         P, F = (c['P'], c['T']) if source else self._skin(); r.append(renderer.RenderItem(P, F, geo.normals_of(P, F, geo.weld_vertices(P)), SKIN)); return r, cl + ['skin']
     def draw(self):
         if not self.p: return
+        if self.moving is not None:
+            if self.tmp is None and self._is_ready(): self.b_undo.setEnabled(self.p.pos > 0); self.b_redo.setEnabled(self.p.pos < len(self.p.edits)); return self.draw_moving()
+            self.to_rest()       # a tool shows its effect on the outfit at rest
         X = self.tmp or self.X
         self.v1.display(*self.render_items(X, True, selected=self.sel and self.sel[0]))
         self.v2.display(*self.render_items(X, selected=self.sel and self.sel[0]))
         self.b_undo.setEnabled(self.p.pos > 0); self.b_redo.setEnabled(self.p.pos < len(self.p.edits)); self.v2.update()
     def on_click(self, id, v, P):
         if self.busy: return
+        P = self.at_rest(id, v, P)
         if id == 'skin':         # on the skin: the nearest part is most likely the one the skin pokes through
             b = min(((np.linalg.norm(self.X[p.id] - P, axis=1).min(), p.id) for p in self.p.T.part_list if p.id not in self.hidden_items), default=None)
             if not b or b[0] > .03: return
@@ -470,7 +481,7 @@ class Window(QMainWindow):
     def relabel(self, id):
         t, ok = QInputDialog.getText(self, txt('Rename'), txt('Name of the part:'), text=self.p.part_names[id])
         if ok and t.strip(): self.p.part_names[id] = t.strip()[:40]; self.save_project(); self.mode(keep=True)
-    def pick_tool(self, o): self.tool = None if self.tool == o else o; self.tmp = None; self.draw(); self.mode(keep=True)
+    def pick_tool(self, o): self.to_rest(); self.tool = None if self.tool == o else o; self.tmp = None; self.draw(); self.mode(keep=True)
     def _settings(self):
         o = self.tool; t, a = tools.TOOLS[o]; c = QFrame(); c.setObjectName('c'); l = column(label(t, 'q'), label(a, 's'), margin=12); c.setLayout(l); self.pan.addWidget(c); self.card = c; im = QLabel(); im.setPixmap(self._drawing(o)); im.setAlignment(Qt.AlignCenter); l.addWidget(im); self.inputs = {}; id = self.sel[0]
         def slider(title, key, smallest, largest, val, unit_label, step=1.):
@@ -501,6 +512,7 @@ class Window(QMainWindow):
         if (o in tools.POINT_TOOLS or o == 'lay') and self.v2.point is None:
             l.addWidget(label('Click the fabric in the 3D view to set the centre.', 's'))
             return
+        if o == 'layer_move' and not self.piece_card(l): return
         if o == 'lay' and trims.nearest(self.p.T, self.X, *self.sel) is None:
             l.addWidget(label('I cannot find a belt or a braid here. Click closer to it.', 's'))
             return
@@ -512,7 +524,7 @@ class Window(QMainWindow):
             for axis, title in enumerate(('Width', 'Height', 'Depth')):
                 slider(title, axis, -50, 60, 0, '%')
             local_weight = True
-        elif o == 'move_part': [slider(n, k, -60, 60, 0, 'mm', .5) for n, k in (('Left or right', 0), ('Down or up', 1), ('Back or front', 2))]; local_weight = True
+        elif o in ('move_part', 'layer_move'): most = 60 if o == 'move_part' else 30; [slider(n, k, -most, most, 0, 'mm', .5) for n, k in (('Left or right', 0), ('Down or up', 1), ('Back or front', 2))]; local_weight = o == 'move_part'
         elif o == 'turn': [slider(n, k, -45, 45, 0, '°') for n, k in (('Tilt forward or back', 0), ('Turn around itself', 1), ('Tilt sideways', 2))]
         elif o == 'resize_part': slider('Size', 'v', -40, 40, 0, '%')
         elif o == 'widen': z = QComboBox(); z.addItem(txt('Whole part'), None); [z.addItem(txt(n), i) for i, (n, _) in enumerate(tools.AREAS)]; z.currentIndexChanged.connect(lambda *_: self.timer.start(100)); self.inputs['region'] = z; l.addLayout(row(label('Area', folded=False), z)); slider('Width', 'v', -30, 30, 0, '%'); local_weight = True
@@ -535,28 +547,30 @@ class Window(QMainWindow):
         elif o == 'hide_skin': l.addWidget(label('Skin closely covered by this part is removed from the pack. If the fabric is see-through, you would see a hole.')); self.tool_actions.addWidget(make_button('Apply', lambda: self.do_edit(dict(tool='hide_skin', ids=[id])), True)); return
         if local_weight: k = QCheckBox(txt('Only around the clicked point')); k.setChecked(o in tools.POINT_TOOLS); k.setEnabled(self.v2.point is not None and o not in tools.POINT_TOOLS); k.toggled.connect(lambda *_: self.timer.start(100)); self.inputs['local_weight'] = k; r = QDoubleSpinBox(); r.setRange(2, 40); r.setValue(9); r.setSuffix(' cm'); r.valueChanged.connect(lambda *_: self.timer.start(350)); self.inputs['reach'] = r; l.addWidget(k); l.addLayout(row(label('Radius', folded=False), r))
         self.tool_actions.addLayout(row(make_button('Preview', self.preview), make_button('Apply', lambda: self.do_edit(self.edit()), True)))
+    def piece_card(self, l): return True       # filled by by_size.py
     def _drawing(self, o):
         self._drawing_cache = getattr(self, '_drawing_cache', {})
         if o not in self._drawing_cache: self._drawing_cache[o] = illustrations.drawing(o)
         return self._drawing_cache[o]
     def edit(self):
-        o = self.tool; c = self.inputs; g = dict(tool=o, ids=[self.sel[0]]); g['amount'] = [c[k].value() for k in range(3)] if o in ('move_part', 'turn', 'axis_scale') else c['v'].value()
+        o = self.tool; c = self.inputs; g = dict(tool=o, ids=[self.sel[0]]); g['amount'] = [c[k].value() for k in range(3)] if o in ('move_part', 'layer_move', 'turn', 'axis_scale') else c['v'].value()
         if o == 'original_shape': g['amount'] /= 100; g['dimension'] = c['dimension'].value() / 100
         if 'region' in c and c['region'].currentData() is not None: g['region'] = c['region'].currentData()
         if 'other' in c: g['other'] = c['other'].currentData()
         if 'local_weight' in c and c['local_weight'].isChecked(): g['centre'] = list(self.sel); g['reach'] = c['reach'].value() / 100
         if o == 'lay': g['centre'] = list(self.sel)
+        if o == 'layer_move': g['vertex'] = int(self.sel[1])
         return g
     def preview(self):
         if self.pages.currentWidget() is not self.p_outfit: return
         if self.busy: self.timer.start(300); return
         if not self.tool or not self.sel: return
-        g = self.edit(); T, f, X = self.p.T, self.shape_name(), self.X; o = self.tool
+        g = self.edit(); p, f, X = self.p, self.shape_name(), self.X; o = self.tool
         card = self.card
         def completed(Y):
             if self.card is card and self.tool == o: self.tmp = Y; self.draw(); self.l_info.setText(txt('Preview. Click Apply to keep this change.'))
         self.set_busy(True)
-        t = Job(self.after_skin(lambda d: tools.apply_edit(T, f, X, g)))
+        t = Job(self.after_skin(lambda d: p.replay(f, X, g)))
         self.jobs.append(t)
         t.completed.connect(lambda r: self._finished(t) or completed(r)); t.failed.connect(lambda m, d: self._finished(t) or self.show_error(m, d)); self._guard = getattr(self, '_guard', [])[-6:] + [t]; t.start()
     brush_size, brush_strength, brush_mirror = own.BRUSH, 50., False       # kept from one stroke to the next       # kept from one stroke to the next
@@ -623,6 +637,7 @@ class Window(QMainWindow):
             k, v = u.toString().split(':', 1); D.accept()
             if self.pages.currentWidget() is not self.p_outfit: return self.show_error(txt('Open an outfit first to use this tool.'))
             if k != 'tool' or v not in tools.TOOLS: return
+            self.to_rest()
             self.tmp = None
             self.tool = v
             self.draw()

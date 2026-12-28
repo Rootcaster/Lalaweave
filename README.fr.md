@@ -4,7 +4,7 @@
 
 La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
-**Pour le moment, Lalaweave adapte les tenues Hyur féminin uniquement aux Lalafelles utilisant FluxHD2.**
+**Lalaweave adapte les tenues Hyur féminin à FluxHD2 ou Otopop, et les tenues Otopop à FluxHD2.**
 
 Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
 
@@ -14,7 +14,7 @@ Linux · `./Lalaweave.sh`
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
-Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** à **ta Lalafelle avec FluxHD2**. Il lit un pack Penumbra (`.pmp`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
+Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** à **ta Lalafelle avec FluxHD2 ou Otopop**. Il lit un pack Penumbra (`.pmp`) ou TexTools (`.ttmp2`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
 > **C’est une bêta, et il reste beaucoup de bugs.**
@@ -24,7 +24,7 @@ Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** �
 ## Ce qu’il te faut
 
 - Final Fantasy XIV et [Penumbra](https://github.com/xivdev/Penumbra).
-- Le corps **FluxHD2** pour ta Lalafelle, installé dans Penumbra.
+- Le corps **FluxHD2** pour ta Lalafelle, installé dans Penumbra. **Otopop** aussi, si tu veux convertir vers lui ou depuis lui.
 - Le corps pour lequel ta tenue a été faite, installé dans Penumbra : **Rue+**, **YAB+**, **Tre+**, **Bibo+** ou **Neolithe**.
 
 Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur dossier parmi tes mods Penumbra : garde donc `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` ou `Neolithe` dans ces noms.
@@ -58,7 +58,7 @@ Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sé
 
 **Options du mod**, à gauche : coche ou décoche les options prévues par l’auteur. Cela ne change que l’aperçu ; elles restent toutes disponibles dans Penumbra.
 
-**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 26 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les formes de poitrine.
+**Atelier**, à droite : clique sur une pièce de la tenue ou choisis-la dans la liste, puis prends un des 27 outils. Ils sont rangés en quatre groupes (Transformer, Coupe, Sculpter, Ajustement et couches), avec un champ de recherche. Regarde l’aperçu, puis applique-le. Tout peut être annulé, et tes retouches valent pour toutes les formes de poitrine, sauf si tu coches « … seulement » pour celle qui est affichée.
 
 ## Comment ça marche
 
@@ -72,9 +72,9 @@ Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois pa
 
 ## Limites
 
-- Uniquement les tenues pour Hyur féminin, et uniquement vers ta Lalafelle avec FluxHD2.
+- Uniquement les tenues pour Hyur féminin, vers FluxHD2 ou Otopop, et les tenues Otopop vers FluxHD2.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont, y compris les vestes qu’un mod range à un de ces emplacements.
-- L’aperçu montre une pose au repos. Les défauts qui apparaissent en mouvement ne se voient qu’en jeu.
+- L’aperçu peut jouer des animations du jeu, mais les tissus longs n’y balancent pas. Vérifie aussi le résultat en jeu.
 - Les chaussures à talons peuvent demander des corrections à la main.
 - Les tenues avec beaucoup de couches ou de petites pièces demandent souvent des corrections à la main.
 

@@ -25,6 +25,7 @@ TOOLS = {
     'lengthen': ('Lengthen or shorten', 'The garment is too short, or touches the ground.'),
     'push_off': ('Push off the body', 'Skin shows through the fabric.'),
     'on_top': ('Put on top', 'Two garments clip through each other.'),
+    'layer_move': ('Move one layer', 'A panel clips through another one of the same part. Only the connected piece you click moves.'),
     'lay': ('Lay on the fabric', 'A belt, a strap or a braid sinks into the garment it lies on.'),
     'smooth_out': ('Smooth', 'The fabric has folds or bumps that the original does not have.'),
     'softness': ('Rebuild the shape', 'The fabric follows the body too closely, or not enough. The part is recalculated.'),
@@ -42,7 +43,7 @@ GROUPS = {
     'Transform': ('move_part','turn','resize_part','axis_scale','twist','lean'),
     'Tailoring': ('widen','lengthen','flare','cinch','hem','train','hang'),
     'Sculpt': ('brush','smooth_brush','inflate','relax','flatten','pinch','smooth_out'),
-    'Fit and layers': ('push_off','on_top','lay','softness','original_shape','hide_skin'),
+    'Fit and layers': ('push_off','on_top','layer_move','lay','softness','original_shape','hide_skin'),
 }
 
 # Numeric ranges, initial values and units shared by the editor and history.
@@ -213,12 +214,18 @@ def follow(T, X, before, ids):
     return X
 
 
+def connected(p, vertex):
+    """Points of a part joined to this one by the fabric, seams included."""
+    l = p.fabric.lab[p.fabric.w]; return l == l[vertex]
+
+
 def apply_edit(T, shape_name, X, op):
     """Return new positions; X is not modified."""
     o = op['tool']; ids = op.get('ids', []); before = X; X = dict(X); P = [T.component(i) for i in ids]
     if o == 'hide_skin' or o in own.TOOLS: return X       # no point moves
     if o == 'lay':
         t = trims.nearest(T, X, *op['centre']); return X if t is None else trims.lay_parts(T, shape_name, X, more=op['amount'] / 1000, only=[t])
+    if o == 'layer_move': x = X[ids[0]].copy(); x[connected(P[0], op['vertex'])] += np.asarray(op['amount']) / 1000; X[ids[0]] = x; return X
     if o == 'brush':
         x = X[ids[0]].copy(); x[np.asarray(op['where_at'], int)] += np.asarray(op['vec']).reshape(-1, 3); X[ids[0]] = x; return X
     if o == 'smooth_brush':
@@ -286,10 +293,10 @@ def _put_on_top(T, shape_name, X, op):
 
 
 def describe(op, part_names):
-    n = own.title(op) or txt(TOOLS[op['tool']][0]); v = op.get('amount'); q = ', '.join(part_names.get(i, i) for i in op.get('ids', []))
+    n = own.title(op) or txt(TOOLS[op['tool']][0]); v = op.get('amount'); q = ', '.join(part_names.get(i, i) for i in op.get('ids', [])); size = f" [{' / '.join(', '.join(l) for l in op['only'].values())}]" if op.get('only') else ''
     if op['tool'] in SCULPT or op['tool'] == 'axis_scale':
         unit = '%' if op['tool'] == 'axis_scale' else SCULPT[op['tool']][3]
         values = ' / '.join(f'{value:g}' for value in v) if isinstance(v,list) else f'{v:g}'
-        return txt('{tool}: {part_list}', tool=n, part_list=q) + f' ({values} {unit})'
+        return txt('{tool}: {part_list}', tool=n, part_list=q) + f' ({values} {unit})' + size
     d = '' if v is None or op['tool'] in ('softness', 'original_shape', 'smooth_out') else f' ({"/".join(f"{x:g}" for x in v) if isinstance(v, (list, tuple)) else f"{v:g}"}{" %" if op['tool'] in ('resize_part', 'widen', 'lengthen', 'hang') else "°" if op['tool'] == 'turn' else " mm"})'
-    return txt('{tool}: {part_list}', tool=n, part_list=q) + d
+    return txt('{tool}: {part_list}', tool=n, part_list=q) + d + size

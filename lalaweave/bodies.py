@@ -2,7 +2,7 @@
 import hashlib, json, re, struct
 from pathlib import Path
 import numpy as np
-from . import config, geo, hktag, mdl, sqpack
+from . import otopop, config, geo, hktag, mdl, sqpack
 from .config import DATA
 from .language import txt
 SHAPES = ('Middy', 'Vanilla', 'Shini'); MENU = ('Vanilla', 'Middy', 'Shini'); menu_order = lambda l: sorted(l, key=lambda f: MENU.index(f) if f in MENU else 9)       # SHAPES: order of the calculations, the first one is the reference. MENU: order shown to the user, the same as in FluxHD2
@@ -153,7 +153,13 @@ def run_setup(mods, game_dir, say=print):
                 (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
             if family != 'YAB+' or any(name.startswith('dwn_YAB+') for name in current): break
-    if not n: raise ValueError(txt('No female Hyur body (Rue+, YAB+, Tre+, Bibo+ or Neolithe) was found in this folder.'))
+    if not n:
+        try:
+            otopop.part('top', mods)
+        except ValueError:
+            raise ValueError(txt('No compatible Hyur or Otopop body was found.')) from None
+        n = 1
+        say('Otopop')
     # Only prune generated references after a successful scan.
     for old in s.glob('*.npz'):
         if old.stem not in current and re.fullmatch(r'(top|dwn|sho|glv)_[^_]+_[0-9a-f]{10}(_e0279)?', old.stem):
@@ -168,6 +174,14 @@ def installed(): return {f.name.split('_')[1].rstrip('+').lower() for f in (DATA
 
 class Catalogue:
     def __init__(self): self.f = sorted((DATA / 'sources').glob('*.npz')); self.c = {}
+    def oto_source(self, slot):
+        raw = otopop.part(slot).read_bytes()
+        key = Path(f'{slot}_Otopop_{hashlib.md5(raw).hexdigest()}.mdl')
+        self.c[key] = read_skin(raw, otopop.SKIN)
+        if self.c[key] is None:
+            raise ValueError(txt('Install Otopop in Penumbra first.'))
+        return key
+
     def read_data(self, f):
         if f not in self.c:
             # run_setup only accepts b0001_bibo. Older catalogues have no layout field.
@@ -327,8 +341,19 @@ class Field:
         x, J = geo.par(f, len(Q), 400); return (x, J) if want_jacobian else x
 
 
+def target_part(shape_name, slot):
+    if shape_name == 'Otopop':
+        return otopop.part(slot)
+    return DATA / 'target' / (f'top_{shape_name}.mdl' if slot == 'top' else slot + '.mdl')
+
+
+def target_skin(shape_name, slot):
+    raw = target_part(shape_name, slot).read_bytes()
+    return read_skin(raw, otopop.SKIN if shape_name == 'Otopop' else 'fluxhd_female')
+
+
 def target(shape_name):
-    return merge([read_skin((DATA / 'target' / f).read_bytes(), r'fluxhd_female') for f in (f'top_{shape_name}.mdl', 'dwn.mdl', 'glv.mdl', 'sho.mdl')])
+    return merge([target_skin(shape_name, slot) for slot in PLACES])
 
 
 def landmarks(cat, choice, shape_name, say=lambda s: None):
@@ -336,13 +361,14 @@ def landmarks(cat, choice, shape_name, say=lambda s: None):
     tgt = target(shape_name)
     h = hashlib.md5(('3' + '|'.join(choice[p].name for p in PLACES) + shape_name).encode())
     # Other shapes start from the Middy fit, so both targets affect the result.
-    for mesh in ([tgt] if shape_name == 'Middy' else [tgt, target('Middy')]):
+    for mesh in ([tgt] if shape_name in ('Middy', 'Otopop') else [tgt, target('Middy')]):
         for key in ('P', 'T'):
             h.update(mesh[key].tobytes())
     f = DATA / 'fits' / (h.hexdigest()[:16] + '.npz')
     if not f.exists():
         f.parent.mkdir(exist_ok=True); src = merge([cat.read_data(choice[p]) for p in PLACES]); dep = None
-        if shape_name != 'Middy': dep = Field(landmarks(cat, choice, 'Middy', say))(src['P'], regions(src['W'], src['bone_names']))
+        if '_Otopop_' in choice['top'].name: dep = src['P'].copy()
+        if shape_name not in ('Middy', 'Otopop'): dep = Field(landmarks(cat, choice, 'Middy', say))(src['P'], regions(src['W'], src['bone_names']))
         r = fit_bodies(src, tgt, say, dep)
         config.write_whole(f, lambda stream: np.savez(stream, **r))
     return dict(np.load(f))

@@ -51,17 +51,21 @@ class Painter:
             if not len(o.T): continue
             va = GL.glGenVertexArrays(1); b = GL.glGenBuffers(2); GL.glBindVertexArray(va)
             m = np.zeros(len(o.P)) if o.mark is None else o.mark; d = np.concatenate([o.P, o.N, np.asarray(m)[:, None], np.zeros((len(o.P), 2)) if o.UV is None else o.UV], 1).astype('f4')
-            GL.glBindBuffer(GL.GL_ARRAY_BUFFER, b[0]); GL.glBufferData(GL.GL_ARRAY_BUFFER, d.nbytes, d, GL.GL_STATIC_DRAW)
+            GL.glBindBuffer(GL.GL_ARRAY_BUFFER, b[0]); GL.glBufferData(GL.GL_ARRAY_BUFFER, d.nbytes, d, GL.GL_DYNAMIC_DRAW)
             i = o.T.astype('u4'); GL.glBindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, b[1]); GL.glBufferData(GL.GL_ELEMENT_ARRAY_BUFFER, i.nbytes, i, GL.GL_STATIC_DRAW)
             for k, n, dec in ((0, 3, 0), (1, 3, 12), (2, 1, 24), (3, 2, 28)): GL.glEnableVertexAttribArray(k); GL.glVertexAttribPointer(k, n, GL.GL_FLOAT, False, 36, ctypes.c_void_p(dec))
-            if o.texture and id(o.texture) not in self.pictures: self.pictures[id(o.texture)] = o.texture, [self._send(a) for a in (o.texture.colour, o.texture.relief)]
-            r.append((va, b, i.size, o))
+            if o.texture and id(o.texture) not in self.pictures: self.pictures[id(o.texture)] = o.texture, [self._send(a, getattr(o.texture, 'edge', False)) for a in (o.texture.colour, o.texture.relief)]       # edge: nothing is repeated outside the picture
+            r.append((va, b, i.size, o, d))
         GL.glBindVertexArray(0); self.batches[entry_path] = r
 
-    def _send(self, a):
+    def move(self, entry_path):
+        """Meshes already loaded, whose points have moved."""
+        for _, b, _, o, d in self.batches.get(entry_path, []): d[:, :3], d[:, 3:6] = o.P, o.N; GL.glBindBuffer(GL.GL_ARRAY_BUFFER, b[0]); GL.glBufferSubData(GL.GL_ARRAY_BUFFER, 0, d.nbytes, d)
+
+    def _send(self, a, edge=False):
         t = int(GL.glGenTextures(1)); GL.glActiveTexture(GL.GL_TEXTURE0); GL.glBindTexture(GL.GL_TEXTURE_2D, t); GL.glPixelStorei(GL.GL_UNPACK_ALIGNMENT, 1); GL.glTexImage2D(GL.GL_TEXTURE_2D, 0, GL.GL_RGBA8, a.shape[1], a.shape[0], 0, GL.GL_RGBA, GL.GL_UNSIGNED_BYTE, np.ascontiguousarray(a)); GL.glGenerateMipmap(GL.GL_TEXTURE_2D)
-        for k, v in ((GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR_MIPMAP_LINEAR), (GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR), (GL.GL_TEXTURE_WRAP_S, GL.GL_REPEAT), (GL.GL_TEXTURE_WRAP_T, GL.GL_REPEAT)): GL.glTexParameteri(GL.GL_TEXTURE_2D, k, v)
-        GL.glBindTexture(GL.GL_TEXTURE_2D, 0); return t
+        for k, v in ((GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR_MIPMAP_LINEAR), (GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR), (GL.GL_TEXTURE_WRAP_S, GL.GL_CLAMP_TO_EDGE if edge else GL.GL_REPEAT), (GL.GL_TEXTURE_WRAP_T, GL.GL_CLAMP_TO_EDGE if edge else GL.GL_REPEAT)): GL.glTexParameteri(GL.GL_TEXTURE_2D, k, v)
+        GL.glBindTexture(GL.GL_TEXTURE_2D, 0); GL.glPixelStorei(GL.GL_UNPACK_ALIGNMENT, 4); return t       # the usual value: the letters drawn by Qt rely on it
 
     def empty(self, entry_path):
         for va, b, *_ in self.batches.pop(entry_path, []): GL.glDeleteVertexArrays(1, [va]); GL.glDeleteBuffers(2, b)
@@ -69,7 +73,7 @@ class Painter:
     def draw(self, entry_path, cam, w, h):
         GL.glEnable(GL.GL_DEPTH_TEST); GL.glDisable(GL.GL_CULL_FACE); GL.glUseProgram(self.prog)
         ex, ey = cam.scale_factor(w, h); GL.glUniformMatrix3fv(self.u['viewer'], 1, True, cam.rot().astype('f4')); GL.glUniform3f(self.u['centre'], *cam.centre); GL.glUniform2f(self.u['scale'], ex, ey); GL.glUniform2f(self.u['dec'], 0, 0); GL.glUniform1i(self.u['picture'], 0); GL.glUniform1i(self.u['relief'], 1)
-        for va, _, n, o in sorted(self.batches.get(entry_path, []), key=lambda x: (-x[3].alpha, bool(x[3].texture and x[3].texture.see_through))):       # see-through fabric last
+        for va, _, n, o, _ in sorted(self.batches.get(entry_path, []), key=lambda x: (-x[3].alpha, bool(x[3].texture and x[3].texture.see_through))):       # see-through fabric last
             if o.alpha <= 0: continue
             (GL.glEnable if o.double or o.texture and o.texture.one_sided else GL.glDisable)(GL.GL_CULL_FACE)
             see = bool(o.texture and o.texture.see_through); GL.glUniform1f(self.u['textured'], 0. if not o.texture else 2. if see else 1.)

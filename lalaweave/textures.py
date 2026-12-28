@@ -10,7 +10,9 @@ def decode(data, limit=2048):
     """A .tex file as an RGBA array, at most limit pixels wide when it contains smaller versions, or None if the format is unknown."""
     kind, w, h = struct.unpack_from('<IHH', data, 4); mips = max(struct.unpack_from('<H', data, 14)[0] & 0x7f, 1); starts = struct.unpack_from('<13I', data, 28); m = 0
     while m + 1 < min(mips, 13) and max(w, h) >> m > limit: m += 1
-    w, h = max(w >> m, 1), max(h >> m, 1); raw = data[starts[m]:]
+    size = lambda k: (DDS[kind][2] * ((max(w >> k, 1) + 3) // 4) * ((max(h >> k, 1) + 3) // 4) if kind in DDS else max(w >> k, 1) * max(h >> k, 1) * (1 if kind == 0x1130 else 4)); start = starts[m]
+    if start + size(m) > len(data): start = 80 + sum(size(k) for k in range(m))       # some mods announce wrong places: the versions simply follow each other
+    w, h = max(w >> m, 1), max(h >> m, 1); raw = data[start:]
     if kind in (0x1450, 0x1451): a = np.frombuffer(raw, np.uint8, w * h * 4).reshape(h, w, 4)[..., [2, 1, 0, 3]].copy(); a[..., 3] |= 255 * (kind == 0x1451); return a
     if kind == 0x1130: a = np.frombuffer(raw, np.uint8, w * h).reshape(h, w, 1); return np.concatenate([a, a, a, np.full_like(a, 255)], 2)
     if kind not in DDS: return None

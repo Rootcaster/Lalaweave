@@ -4,7 +4,7 @@
 
 Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
-**Lalaweave passt Outfits für weibliche Hyuran derzeit nur an weibliche Lalafell mit FluxHD2 an.**
+**Lalaweave passt Outfits für weibliche Hyuran an FluxHD2 oder Otopop an und Otopop-Outfits an FluxHD2.**
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
@@ -14,7 +14,7 @@ Linux · `./Lalaweave.sh`
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**
 
-Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche Hyuran** an den Körper **FluxHD2 für Lalafell** an. Es liest ein Penumbra-Paket (`.pmp`), passt es an und erstellt ein neues Paket. Du brauchst weder Blender noch 3D-Kenntnisse.
+Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche Hyuran** an den Lalafell-Körper **FluxHD2** oder **Otopop** an. Es liest ein Penumbra-Paket (`.pmp`) oder ein TexTools-Paket (`.ttmp2`), passt es an und erstellt ein neues Paket. Du brauchst weder Blender noch 3D-Kenntnisse.
 
 > [!WARNING]
 > **Dies ist eine Beta mit noch vielen Fehlern.**
@@ -24,7 +24,7 @@ Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche Hyuran** an den Körp
 ## Was du brauchst
 
 - Final Fantasy XIV und [Penumbra](https://github.com/xivdev/Penumbra).
-- Den Lalafell-Körper **FluxHD2**, in Penumbra installiert.
+- Den Lalafell-Körper **FluxHD2**, in Penumbra installiert. Auch **Otopop**, wenn du dafür oder davon umwandeln möchtest.
 - Den Körper, für den das Outfit gemacht wurde, in Penumbra installiert: **Rue+**, **YAB+**, **Tre+**, **Bibo+** oder **Neolithe**.
 
 Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners in deinem Penumbra-Mod-Ordner. Lass deshalb `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` oder `Neolithe` in diesen Namen stehen.
@@ -58,7 +58,7 @@ Behalte das empfohlene Oberteil oder wähle eine andere Variante. Wähle die gew
 
 **Mod-Optionen**, links: Aktiviere oder deaktiviere die Optionen, die der Autor eingebaut hat. Das ändert nur die Vorschau; in Penumbra bleiben alle verfügbar.
 
-**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 26 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle Brustformen.
+**Werkstatt**, rechts: Klicke auf ein Teil des Outfits oder wähle es in der Liste und nimm dann eines der 27 Werkzeuge. Sie sind in vier Gruppen sortiert (Transformieren, Schnitt, Modellieren, Passform und Lagen), dazu gibt es ein Suchfeld. Sieh dir die Vorschau an und übernimm sie. Alles lässt sich rückgängig machen, und deine Anpassungen gelten für alle Brustformen, außer du setzt das Häkchen „Nur …“ für die angezeigte.
 
 ## So funktioniert es
 
@@ -72,9 +72,9 @@ Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am 
 
 ## Grenzen
 
-- Nur Outfits für weibliche Hyuran, und nur für Lalafell mit FluxHD2.
+- Nur Outfits für weibliche Hyuran, umgewandelt für FluxHD2 oder Otopop, und Otopop-Outfits für FluxHD2.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon, auch Jacken, die ein Mod auf einen dieser Plätze legt.
-- Geprüft wird in Ruhehaltung. Fehler bei Bewegungen siehst du nur im Spiel.
+- Die Vorschau kann einige Animationen des Spiels abspielen, lange Stoffe schwingen dort aber nicht mit. Prüfe das Ergebnis auch im Spiel.
 - Absatzschuhe brauchen eventuell Korrekturen von Hand.
 - Outfits mit vielen Schichten oder kleinen Teilen brauchen oft Korrekturen von Hand.
 

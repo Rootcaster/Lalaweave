@@ -18,7 +18,7 @@ jobs:
           pip install -r requirements.txt pyinstaller
       - run: python check_texts.py
       - run: python check_project.py
-      - run: python -m unittest test_manual test_updates test_catalogue test_drape test_fit_lower test_layers test_navigation test_neolithe test_sliders test_toggles test_zip
+      - run: python -m unittest test_manual test_updates test_motion test_sizes test_catalogue test_drape test_fit_lower test_layers test_navigation test_neolithe test_sliders test_toggles test_zip test_otopop test_beta12
         env: {QT_QPA_PLATFORM: offscreen}
       - name: Program
         run: |

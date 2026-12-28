@@ -5,10 +5,10 @@ from zipfile import BadZipFile
 
 
 def _arguments():
-    p = argparse.ArgumentParser(prog='lalaweave', description='Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.')
-    p.add_argument('file', nargs='?', help='mod to open (.pmp or .zip)')
+    p = argparse.ArgumentParser(prog='lalaweave', description='Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.')
+    p.add_argument('file', nargs='?', help='mod to open (.pmp, .zip or .ttmp2)')
     p.add_argument('--convert', metavar='PMP', help='convert without opening the window'); p.add_argument('--output', metavar='PMP', help='new pack to create (never overwrites)')
-    p.add_argument('--shapes', default='Middy,Vanilla,Shini', help='chest shapes, comma separated'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')
+    p.add_argument('--shapes', default='Middy,Vanilla,Shini', help='FluxHD2 shapes, comma separated, or Otopop'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')
     p.add_argument('--member', help='pack to read inside a .zip that contains several')
     p.add_argument('--prepare', action='store_true', help='read the installed bodies'); p.add_argument('--mods', help='Penumbra mod folder'); p.add_argument('--game', help='game folder')
     p.add_argument('--lang', choices=('en', 'fr', 'de')); p.add_argument('--self-test', action='store_true', help='check that the program is complete'); p.add_argument('--log', help='write messages to this file')

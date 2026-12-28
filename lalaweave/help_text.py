@@ -9,6 +9,7 @@ def guide():
     lines = ['<h2>Lalaweave</h2>', '<p>' + txt('Choose a part in the picture or the list, then select a tool.') + '</p>',
              '<p>' + txt('Click a tool below to open it. Preview the change, then apply it or discard the preview.') + '</p>']
     lines.append('<h3>' + txt('Mod options') + '</h3><p>' + txt('Check or uncheck the options built into this outfit.') + ' ' + txt('Preview only. All options remain available in Penumbra.') + '</p>')
+    lines.append('<h3>' + txt('Animation') + '</h3><p>' + ' '.join(txt(t) for t in ('Choose an animation below the 3D views: the outfit walks, sits or dances beside the original. The slider stops it at any moment.', 'If something comes through, click on it: the part is selected. Then choose a tool.', 'Animations of the game, read on your computer. The game also makes long fabric, hair and chest sway: this is not shown.')) + '</p>')
     for group, keys in GROUPS.items():
         lines.append('<h3>' + txt(group) + '</h3>')
         for key in keys:
@@ -29,7 +30,7 @@ def about():
 
 
 ABOUT = (
-    'Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.',
+    'Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.',
     'A 3D studio for fitting, adjusting and exporting outfits.',
     'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.',
     'This beta runs locally. Check the result in motion before using the exported outfit.',

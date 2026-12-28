@@ -94,6 +94,10 @@ class Outfit:
         if not self.part_list: raise ValueError(txt('These variants contain no fabric to convert.'))
         rename_part(self.part_list); self.bodies = {}; notes = []
         for pl in PLACES:
+            if pack.is_oto:
+                family = 'Otopop'
+                self.bodies[pl] = cat.oto_source(pl)
+                continue
             skin = self.skins.get(pl)
             source = family
             if pl in self.choice and family == 'Neolithe':
@@ -163,7 +167,7 @@ class Outfit:
 
     def target(self, shape_name):
         if shape_name not in self.targets:
-            ps = [bodies.read_skin((bodies.DATA / 'target' / f).read_bytes(), 'fluxhd_female') for f in (f'top_{shape_name}.mdl', 'dwn.mdl', 'glv.mdl', 'sho.mdl')]
+            ps = [bodies.target_skin(shape_name, pl) for pl in PLACES]
             if self.pose: ps[3] = dict(ps[3], P=bodies.pose_foot(ps[3], self.pose, ps[3]['P'], lala=True))
             if self.pose and self.pose.mirrored:
                 self.foot_surface = geo.Surface(ps[3]['P'], ps[3]['T'])
@@ -176,7 +180,7 @@ class Outfit:
             r = bodies.landmarks(self.cat, self.bodies, shape_name, self.say)
             if self.pose:
                 w = lambda G: G[:, 5] + G[:, 6]; foot = w(r['G']) > .5; Y0 = self.cat.read_data(self.bodies['sho']); r['X'] = r['X'].copy(); r['Y'] = r['Y'].copy(); q = r['Y'][foot]
-                r['Y'][foot] = bodies.pose_foot(Y0, self.pose, q); r['X'][foot] = bodies.pose_foot(bodies.read_skin((bodies.DATA / 'target/sho.mdl').read_bytes(), 'fluxhd_female'), self.pose, r['X'][foot], lala=True)
+                r['Y'][foot] = bodies.pose_foot(Y0, self.pose, q); r['X'][foot] = bodies.pose_foot(bodies.target_skin(shape_name, 'sho'), self.pose, r['X'][foot], lala=True)
             self.placeholders[shape_name] = bodies.Field(r)
         return self.placeholders[shape_name]
 
@@ -281,7 +285,7 @@ class Outfit:
                     if best < area[0]: Z = candidates[max(i for i in range(1, len(area)) if area[i] <= best + min(.05 * (area[0] - best), 1e-4))]
             X[q] = Z
         X = self._outward(X, S, movable, scale)
-        X = self.cover_ankles(self.settle_small_items(X, movable, scale), movable)
+        X = self.cover_ankles(self.settle_small_items(X, movable, scale), movable, shape_name)
         for p in self.part_list:
             q = self.tr[p.id]
             if movable[q.start]:
@@ -290,10 +294,10 @@ class Outfit:
                     _fit_shoe(p, X[q], self.foot_surface)
         return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
 
-    def cover_ankles(self, X, movable):
+    def cover_ankles(self, X, movable, shape_name):
         """Trousers that come without leg skin must still cover the top of the foot, as in the original: otherwise there is a gap at the ankle."""
         if 'dwn' not in self.choice or self.skins.get('dwn') is not None or 'sho' in self.choice and self.skins.get('sho') is None: return X
-        top0 = float(self.cat.read_data(self.bodies['sho'])['P'][:, 1].max()); top1 = float(bodies.read_skin((bodies.DATA / 'target/sho.mdl').read_bytes(), 'fluxhd_female')['P'][:, 1].max()); X = X.copy()
+        top0 = float(self.cat.read_data(self.bodies['sho'])['P'][:, 1].max()); top1 = float(bodies.target_skin(shape_name, 'sho')['P'][:, 1].max()); X = X.copy()
         for p in self.part_list:
             q = self.tr[p.id]
             if p.place != 'dwn' or not movable[q.start]: continue

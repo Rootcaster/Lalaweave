@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Lalaweave
-Comment=Adapt outfits for female Lalafell with FluxHD2
-Comment[fr]=Adapte des tenues à ta Lalafelle avec FluxHD2
-Comment[de]=Passt FFXIV-Outfits an weibliche Lalafell mit FluxHD2 an
+Comment=Adapt outfits for female Lalafell with FluxHD2 or Otopop
+Comment[fr]=Adapte des tenues à ta Lalafelle avec FluxHD2 ou Otopop
+Comment[de]=Passt FFXIV-Outfits an weibliche Lalafell mit FluxHD2 oder Otopop an
 Exec=lalaweave %f
 Icon=io.github.rootcaster.Lalaweave
 Categories=Graphics;3DGraphics;

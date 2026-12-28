@@ -46,6 +46,8 @@ def drawing(tool, w=150, h=150):
     elif tool == 'push_off': a = P * (1 - .16 * np.exp(-((y - .35) / .25) ** 2)[:, None] * R)
     elif tool == 'on_top':
         U, V = tube(lambda t: (.093 + .02 * t, .56 - .17 * t)); a = P.copy(); u = U * [.93, 1, .93]; more_a = ((u * (1 + .09 * np.sin(5 * np.arctan2(U[:, 0], U[:, 2]))[:, None] * R), V, OTHER_SIDE),); more_b = ((U * [1.12, 1, 1.12], V, OTHER_SIDE),)
+    elif tool == 'layer_move':       # a flap that had sunk into the skirt
+        U, V = tube(lambda t: (.118 + .03 * t, .36 - .13 * t)); k = np.arctan2(U[:, 0], U[:, 2]); V = V[(np.abs(k[V] - .35) < .75).all(1)]; more_a = ((U * (1.0 + .05 * np.sin(4 * k + 9 * U[:, 1] / .13))[:, None] * R + U * [0, 1, 0], V, OR),); more_b = ((U * [1.05, 1, 1.05], V, OR),)
     elif tool == 'lay':
         U, V = tube(lambda t: (.124 + .008 * t, .335 - .035 * t)); u = U * (1 - .09 * (np.sin(7 * np.arctan2(U[:, 0], U[:, 2])) > .3)[:, None] * R); more_a = ((u, V, OTHER_SIDE),); more_b = ((U * [1.03, 1, 1.03], V, OTHER_SIDE),)
     elif tool == 'smooth_out': a = P * (1 + .05 * (np.sin(17 * ang) * np.sin(31 * y))[:, None] * R)

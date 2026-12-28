@@ -10,6 +10,9 @@ NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', n
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
 
+LALA_KEY = re.compile(KEY.pattern.replace('c0201', 'c(?:1101|1201)'), re.I)
+
+
 def pmp_members(z):
     return [n for n in z.namelist() if norm(n).endswith('.pmp')
             and '__macosx' not in norm(n).split('/') and not norm(n).split('/')[-1].startswith('._')]
@@ -62,6 +65,10 @@ class Pack:
         """member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
         z = ZipFile(f)
+        if "TTMPL.mpl" in z.namelist() and "TTMPD.mpd" in z.namelist():
+            from .ttmp import unpack
+            with z:
+                z = unpack(z)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
             pm = pmp_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
@@ -84,11 +91,31 @@ class Pack:
         for g in [dict(Name='', Options=[self.problem])] + self.groups:
             for i, o in enumerate(carriers(g)):
                 for k, v in (o.get('Files') or {}).items():
-                    m = KEY.match(norm(k))
+                    m = KEY.match(norm(k)) or LALA_KEY.match(norm(k))
                     if m and norm(v) in self.part_names:
                         title = o.get('Name') or (g['Name'] and f"{g['Name']} {i + 1}") or txt('Single model'); self.options.setdefault(m[2].lower(), []).append(dict(title=title, group=g, option=o, entry_path=norm(k), file_path=self.part_names[norm(v)], eq=m[1].lower()))
+        # Penumbra may map the same garment to both Lalafell races.
+        def race(o):
+            return o['entry_path'].split('/model/c')[1][:4]
+        lala = [o for opts in self.options.values() for o in opts if race(o) != '0201']
+        self.is_oto = bool(lala) and ('otopop' in self.title.lower() or any(
+            b'b0001_g.mtrl' in self.raw_model(o) for o in lala))
+        if lala and not self.is_oto and self.pack_path.suffix.lower() == '.ttmp2' and not any(
+                b'b0001_bibo.mtrl' in self.raw_model(o) for opts in self.options.values()
+                for o in opts if race(o) == '0201'):
+            raise ValueError(txt('No compatible female Hyur or Otopop outfit found.'))
+        selected = {}
+        for slot, opts in self.options.items():
+            for o in opts:
+                if self.is_oto != (race(o) != '0201'):
+                    continue
+                if race(o) == '1101' and any(race(q) == '1201' and q['option'] is o['option']
+                                            and q['eq'] == o['eq'] for q in opts):
+                    continue
+                selected.setdefault(slot, []).append(o)
+        self.options = selected
         if 'ear' in self.options and any(self._on_the_head(o) for o in self.options['ear']): del self.options['ear']; self.notice.append(txt('The earrings in this pack are not converted.'))       # the bodies have no head to follow
-        if not self.options: raise ValueError(txt('This pack contains no clothing for female Hyur. Lalaweave only converts that kind of clothing.'))
+        if not self.options: raise ValueError(txt('No compatible female Hyur or Otopop outfit found.'))
 
         self._complete()
 
@@ -240,7 +267,10 @@ class Pack:
             for k, v in (o.get('Files') or {}).items():
                 if k.lower().endswith('.mdl'): continue
                 n = norm(v)
-                if n in self.part_names and '..' not in n.split('/'): resources[self.part_names[n]] = 1; fi[k] = v
+                if n in self.part_names and '..' not in n.split('/'):
+                    name = self.part_names[n]
+                    resources[name] = 1
+                    fi[k] = name.replace('/', chr(92)) if self.is_oto else v
             o['Files'] = fi; o['FileSwaps'] = {k: v for k, v in (o.get('FileSwaps') or {}).items() if not k.lower().endswith('.mdl')}
             o['Manipulations'] = [m for m in o.get('Manipulations') or [] if m.get('Type') not in ('Eqdp', 'Est', 'Shp', 'Atr')]; return o
         base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
@@ -249,7 +279,7 @@ class Pack:
             off = self.empty_option(o)
             if off is not None and sum(g is o['group'] for g in taken) == 1: optional[p] = (o['group'], clean(off), clean(o['option']))
         for g in self.groups:
-            t = g.get('Type'); port = carriers(g); has_model = [any(KEY.match(norm(k)) for k in (o.get('Files') or {})) for o in port]
+            t = g.get('Type'); port = carriers(g); has_model = [any((LALA_KEY if self.is_oto else KEY).match(norm(k)) for k in (o.get('Files') or {})) for o in port]
             if any(g is x[0] for x in optional.values()): continue
             if any(has_model) and t in ('Single', 'Combining'):
                 for o in port:
@@ -266,7 +296,7 @@ class Pack:
                 for place, var in models.items():
                     o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []
                     for shape_name in menu_order(var):
-                        b = var[shape_name]; n = f'lalaweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {o['entry_path'].replace('c0201', 'c' + r): n.replace('/', '\\') for r in ('1101', '1201')}
+                        b = var[shape_name]; n = f'lalaweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {re.sub(r'/model/c\d{4}', '/model/c' + r, o['entry_path']): n.replace('/', '\\') for r in ('1101', '1201')}
                         if group is not None: v = copy.deepcopy(on); v['Name'] = shape_name if len(var) > 1 else o['title']; v['Files'].update(fi); variants.append(v)
                         elif len(var) == 1: base['Files'].update(fi)
                         else:
@@ -283,7 +313,8 @@ class Pack:
                     with p.z.open(m) as a, z.open(n, 'w') as b:
                         while (d := a.read(1 << 20)): b.write(d)
                 put = lambda n, x: z.writestr(n, json.dumps(x, ensure_ascii=False, indent=2))
-                put('meta.json', dict(FileVersion=3, Name=f'{self.title} (FluxHD2){name_suffix}', Author=self.meta.get('Author') or '', Description=txt('Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
+                body = 'Otopop' if any('Otopop' in v for v in models.values()) else 'FluxHD2'
+                put('meta.json', dict(FileVersion=3, Name=f'{self.title} ({body}){name_suffix}', Author=self.meta.get('Author') or '', Description=txt('Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version).replace('FluxHD2', body) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
                 base.setdefault('Version', 0); [base.pop(k, None) for k in ('Name', 'Description')]; put('default_mod.json', base)
                 for i, g in enumerate(groups, 1): g.setdefault('Version', 0); g.setdefault('Priority', 0); g.setdefault('DefaultSettings', 0); put(f'group_{i:03}_{re.sub(r"[^a-z0-9]+", "_", (g.get("Name") or "g").lower())[:40]}.json', g)
             if os.name != 'nt': os.chmod(tmp, 0o644)

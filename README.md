@@ -4,7 +4,7 @@
 
 The library lists each PMP inside ZIP archives separately.
 
-**Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only.**
+**Lalaweave converts female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.**
 
 A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.
 
@@ -14,7 +14,7 @@ Linux · `./Lalaweave.sh`
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
-Lalaweave fits Final Fantasy XIV outfits made for **female Hyur** onto the **FluxHD2 Lalafell** body. It reads a Penumbra pack (`.pmp`), adapts it, and creates a new pack. You do not need Blender or any 3D knowledge.
+Lalaweave fits Final Fantasy XIV outfits made for **female Hyur** onto the **FluxHD2** or **Otopop** Lalafell body. It reads a Penumbra pack (`.pmp`) or a TexTools pack (`.ttmp2`), adapts it, and creates a new pack. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
 > **This is a beta, and it still has many bugs.**
@@ -24,7 +24,7 @@ Lalaweave fits Final Fantasy XIV outfits made for **female Hyur** onto the **Flu
 ## What you need
 
 - Final Fantasy XIV and [Penumbra](https://github.com/xivdev/Penumbra).
-- The **FluxHD2** Lalafell body, installed in Penumbra.
+- The **FluxHD2** Lalafell body, installed in Penumbra. **Otopop** too, if you want to convert to it or from it.
 - The body your outfit was made for, installed in Penumbra: **Rue+**, **YAB+**, **Tre+**, **Bibo+** or **Neolithe**.
 
 Lalaweave contains none of these. It recognises them by the name of their folder in your Penumbra mod folder, so keep words such as `FluxHD2`, `Rue+`, `YAB+`, `Tre+`, `Bibo+` or `Neolithe` in those names.
@@ -58,7 +58,7 @@ Keep the recommended top or select another variant. Select the FluxHD2 shapes yo
 
 **Mod options**, on the left: tick or untick the options the author built into the outfit. This only changes the preview; they all stay available in Penumbra.
 
-**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 26 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every chest shape.
+**Workshop**, on the right: click a part of the outfit or pick it in the list, then choose one of the 27 tools. They are sorted in four groups (Transform, Tailoring, Sculpt, Fit and layers) and there is a search box. Look at the preview, then apply it. You can undo everything, and your corrections apply to every chest shape, unless you tick “Only …” for the one you are looking at.
 
 ## How it works
 
@@ -72,9 +72,9 @@ Everything runs on your computer. None of your files leave it. Once a day, Lalaw
 
 ## Limits
 
-- Only outfits for female Hyur, towards FluxHD2 Lalafell only.
+- Only outfits for female Hyur, towards FluxHD2 or Otopop, and Otopop outfits towards FluxHD2.
 - Earrings are not converted. Necklaces, bracelets and rings are, including jackets that a mod puts in one of these slots.
-- The preview shows a resting pose. Problems that appear during movement can only be seen in game.
+- The preview can play some of the game’s animations, but long fabrics do not swing there. Check the result in game too.
 - High heels may need corrections by hand.
 - Very layered outfits, or those with many small parts, often need manual corrections.
 

@@ -12,20 +12,23 @@ VIEW = .40, .95, 1.93       # 3D views: height of the centre, height of the pict
 BRUSH = 2.       # Smooth Brush, first size in cm
 TIME = 20, 20       # seconds of a conversion, before any is known: always, and per size
 PALETTE = ('#15161e', '#222432', '#7357ac', None)       # window, fields, selection, outline of the boxes
+BONES = 'c0201', 'c1101'       # races whose skeletons carry the original and the new outfit, in the animations
 SAY = dict(       # sentences of the window that are not the same in every program
-    setup='Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.',
-    mods_folder='<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe)',
+    setup='Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.',
+    mods_folder='<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe, Otopop)',
     read_bodies='Prepare',
     home='‹  Library',
-    delete_pack='Delete the FluxHD2 pack…',
+    delete_pack='Delete the converted pack…',
     delete_hint='Only the pack created by Lalaweave. The original mod is never touched.',
     removed='The original mod and the packs already created stay on your computer. To correct this outfit again, you will have to convert it again.',
     trash='They go to the trash. The original mod, the outfit in this list and what is already installed in Penumbra are not touched.',
     textures='The real colours of the mod. The skin stays plain, and dyes are not shown.',
     start='Choose a part in the picture or the list, then select a tool.',
-    created='<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest shape as in FluxHD2.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.',
+    created='<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Activate the matching body and shape.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.',
     version='Version {number} · Beta {beta}',
 )
 
 
-def title(op): return ''       # another name for an edit in the history
+def title(op):       # another name for an edit in the history
+    from .language import txt
+    return txt('Restore overlapping layers') + f" · {op['clearance']:g} mm" if op['tool'] == 'layer_fit' else ''

@@ -3,7 +3,7 @@ import json, os, re, time
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 import numpy as np
-from . import fit_lower, config, checks, bodies, geo, mdl, opacity, tools
+from . import layers, fit_lower, config, checks, bodies, geo, mdl, opacity, sizes, tools
 from .bodies import SHAPES
 from .pack import Pack
 from .outfit import SKIN, Outfit
@@ -13,6 +13,8 @@ from .language import txt
 class Project:
     def __init__(self, pack_path, choice=None, shape_list=SHAPES, say=lambda x: None, member=None):
         self.pack_path = str(Path(pack_path).absolute()); self.pack = Pack(pack_path, member); self.shape_list = tuple(shape_list); self.choice = dict(choice) if choice is not None else {p: self.pack.suggest(p) for p in self.pack.options}; self.say = say
+        if 'Otopop' in self.shape_list and (self.shape_list != ('Otopop',) or self.pack.is_oto):
+            raise ValueError('Hyur → Otopop | Otopop → FluxHD2')
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
         self.T = Outfit(self.pack, self.choice, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam = {}; self.dismissed = set(); self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
 
@@ -57,13 +59,17 @@ class Project:
                 else: self.setting = av
 
     # ----- history
+    def scope(self, id, shape_name):
+        """Sizes that share the model of this part (or place) with this one: {} when the pack holds a single one for everyone."""
+        return {'chest': [str(shape_name)]} if len(self.shape_list) > 1 and self.T.follows_chest(id) else {}
+    def replay(self, shape_name, X, op): return sizes.apply(self, shape_name, X, op, layers.change)
     def state(self, shape_name=None, pos=None):
         """Positions after the first edits. Legs, gloves and shoes exist only once in the pack: every shape shows those of the first one."""
         f = shape_name or self.shape_list[0]; f0 = self.shape_list[0]; n = self.pos if pos is None else pos
         if (f, n) in self.cache: return self.cache[f, n]
         k = max((j for g, j in self.cache if g == f and j < n), default=0); X = self.cache.get((f, k), self.base[f])
         for j in range(k, n + 1):
-            if j > k: X = tools.apply_edit(self.T, f, X, self.edits[j - 1])
+            if j > k: X = self.replay(f, X, self.edits[j - 1])
             if f != f0: S = self.state(f0, j); X = {i: x if self.T.follows_chest(i) else S[i] for i, x in X.items()}
             self.cache[f, j] = X
             for q in [q for q in self.cache if q[0] == f and q[1] < j - 12]: del self.cache[q]
@@ -116,14 +122,14 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = Path(file_path) if file_path else config.PROJECTS / f'{b}.json'; n = 2
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        d = dict(version=config.VERSION, dismissed=list(self.dismissed), title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), dismissed=list(self.dismissed), title=self.pack.title, source=self.pack_path, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         config.write_whole(self.file_path, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
 
     @classmethod
     def open_project(c, file_path, say=lambda x: None):
-        d = json.loads(Path(file_path).read_text(encoding='utf-8'))
+        d = json.loads(Path(file_path).read_text(encoding='utf-8')); sizes.check_format(d)
         if not Path(d['source']).exists(): raise FileNotFoundError(txt('The original pack was moved or deleted: {file_path}', file_path=d['source']))
-        s = c(d['source'], _same_variants(d), d['shape_list'], say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = d['edits'] + d.get('redo', []); s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path)
+        s = c(d['source'], _same_variants(d), d['shape_list'], say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = [layers.current(o) for o in d['edits'] + d.get('redo', [])]; s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path)
         s.dismissed = {tuple(key) for key in d.get("dismissed", [])}
         s.part_names.update({k: v for k, v in d['part_names'].items() if k in s.part_names}); return s
 
@@ -195,17 +201,17 @@ def model(s, place, shape_name):
     _rot.clear(); skin = T.skins.get(place)
     garment_count = len(out)
     if skin is not None:
-        Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place)
+        Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place, shape_name)
         for pl in bodies.PLACES:
-            f = bodies.DATA / 'target' / (f'top_{shape_name}.mdl' if pl == 'top' else pl + '.mdl'); src = T.cat.read_data(T.bodies[pl])
+            f = bodies.target_part(shape_name, pl); src = T.cat.read_data(T.bodies[pl])
             if pl != place:           # a dress may also carry the legs, trousers may carry the feet
                 e = src['P'][::7]; e = bodies.pose_foot(src, T.pose, e) if pl == 'sho' and T.pose else e; _, d = Sp.g.closest(e)
                 if pl in s.choice or (d < .004).mean() < .3: continue
             b, i2 = mdl.read(f.read_bytes()); bb |= i2['bonebb']
             for m in b:
-                if not m.vc or not len(m.tris) or 'fluxhd' not in m.mat: continue
+                if not m.vc or not len(m.tris) or (not m.mat.endswith('b0001_g.mtrl') if shape_name == 'Otopop' else 'fluxhd' not in m.mat): continue
                 m = m.copy(); P = m.P
-                if pl == 'sho' and T.pose: q = bodies.read_skin(f.read_bytes(), 'fluxhd_female'); m.set(0, bodies.pose_foot(q, T.pose, P, lala=True)); r = _rotate(m, m.P, P, m.tris, geo.weld_vertices(P)); m.set(3, r(m.get(3)[:, :3]))
+                if pl == 'sho' and T.pose: q = bodies.target_skin(shape_name, pl); m.set(0, bodies.pose_foot(q, T.pose, P, lala=True)); r = _rotate(m, m.P, P, m.tris, geo.weld_vertices(P)); m.set(3, r(m.get(3)[:, :3]))
                 c = _cache(s, shape_name, m, Sp, fabric); m.keep_tris(~c[m.tris].all(1))
                 if not len(m.tris): continue
                 m = mdl.compact(m); m.mat = '/' + m.mat.split('/')[-1]; out.append(m)
@@ -242,10 +248,10 @@ def _fallback(b, known):
     return 'j_kosi'
 
 
-def _covered(s, X, place):
+def _covered(s, X, place, shape_name):
     """Surface of the fabric, and of the fabric that hides the skin for sure: chosen with "Hide the skin below", or opaque and in the same model."""
     P = s.T.part_list; f = lambda l: geo.Surface(np.concatenate([X[p.id] for p in l]), np.concatenate([p.T + k for p, k in zip(l, np.cumsum([0] + [len(p.Y) for p in l]))]), None, .02) if l else None
-    force = {i for o in s.edits[:s.pos] if o['tool'] == 'hide_skin' for i in o['ids']}; tris = []
+    force = sizes.hiding(s, place, shape_name); tris = []
     for p, k in zip(P, np.cumsum([0] + [len(p.Y) for p in P])):
         if p.id in force: tris.append(p.T + k)
         elif p.place == place:
