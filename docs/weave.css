@@ -1,0 +1,4 @@
+/* The other tools of the family, written by the same program as their own sites */
+html[lang=fr] span[lang]:not([lang=fr]),html[lang=en] span[lang]:not([lang=en]),html[lang=de] span[lang]:not([lang=de]){display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:16px;margin-top:30px;text-align:left}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:9px}a.card:hover{border-color:var(--accent);color:inherit}.card h3{display:flex;align-items:center;gap:11px;margin:0}.card p{margin:0;font-size:15px;flex:1}.card .go{color:var(--accent);font-weight:650;font-size:14px}.all{display:inline-block;margin-top:24px;color:var(--mint);font-weight:600}
+#outils{--card:#201d33;--accent:#c6adff;width:min(1040px,92%);margin:92px auto;text-align:center}#outils>p{max-width:640px;margin:0 auto;font-size:17px}#outils .label{text-transform:uppercase}
