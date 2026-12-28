@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),photo=$('#photo img'),dialog=$('dialog')
 const views=[
 ['comparaison','Une robe du jeu avant et après la conversion',$('#caption').textContent],
 ['textures','Aperçu de la tenue avec ses textures','Active « Textures » pour voir les matières disponibles. Les teintures et certains effets du jeu peuvent différer.'],
-['retouches','Une pièce choisie et les outils de l’atelier','Clique sur une pièce dans l’image ou dans la liste. Les 27 outils sont rangés en quatre groupes, avec un champ de recherche.'],
+['retouches','Une pièce choisie et les outils de l’atelier','Clique sur une pièce dans l’image ou dans la liste. Les 28 outils sont rangés en quatre groupes, avec un champ de recherche.'],
 ['preparation','Choix des tailles et des morphologies','Choisis une taille pour chaque pièce et sélectionne les morphologies à inclure dans ton export.']]
 const picks=document.querySelectorAll('#picks button')
 galleries.fr=views.map(([,alt,caption],i)=>[picks[i].textContent,alt,caption])

@@ -16,7 +16,7 @@ const translations = {
 'li:nth-child(2) div':['<h3>Set up the variants</h3>Check the suggested size for each piece. Select the shapes you want from Vanilla, Middy and Shini, then click “Convert”.','<h3>Bereite die Varianten vor</h3>Prüfe die vorgeschlagene Größe für jedes Teil. Wähle unter Vanilla, Middy und Shini die gewünschten Formen aus und klicke auf „Umwandeln“.'],
 'li:nth-child(3) div':['<h3>Adjust the fit</h3>Compare the original and the result from the front, the back and the sides. If something bothers you, click the part in the picture, pick a tool in the “Workshop”, set it, wait for the preview to finish, then click “Apply”. “Undo” takes you back at any time.','<h3>Passe den Sitz an</h3>Vergleiche Original und Ergebnis von vorne, von hinten und von der Seite. Stört dich etwas? Klicke im Bild auf das Teil, wähle in der „Werkstatt“ ein Werkzeug, stelle es ein, warte auf die Vorschau und klicke auf „Anwenden“. Mit „Rückgängig“ kommst du jederzeit zurück.'],
 'li:nth-child(4) div':['<h3>Export your PMP</h3>Click “Export PMP” and import the new file into Penumbra. With FluxHD2, choose the same shape as the body. Check how the outfit moves in game.','<h3>Exportiere deine PMP-Datei</h3>Klicke auf „PMP exportieren“ und importiere die neue Datei in Penumbra. Wähle bei FluxHD2 dieselbe Form wie beim Körper. Prüfe im Spiel, wie das Outfit in Bewegung aussieht.'],
-'#telecharger h2':['Install Lalaweave · Beta 12','Lalaweave Beta 12 installieren'],
+'#telecharger h2':['Install Lalaweave · Beta 13','Lalaweave Beta 13 installieren'],
 '#telecharger .compat':['This beta is only for female Lalafell using FluxHD2 or Otopop.','Diese Beta ist nur für weibliche Lalafell mit FluxHD2 oder Otopop verfügbar.'],
 '#telecharger > p + p':['Choose the file for your system.','Wähle die passende Datei für dein System.'],
 'article:first-child p':['Download and run <code>Lalaweave.exe</code>.','Lade <code>Lalaweave.exe</code> herunter und starte die Datei.'],
@@ -49,11 +49,11 @@ const galleries={
 en:[
 ['3D comparison','A dress from the game before and after conversion','Original on the left, conversion on the right. Rotate both views together or uncheck “Compare” to enlarge the result.'],
 ['Textures','Outfit preview with textures','Turn on “Textures” to see the available materials. Dyes and some effects may look different in game.'],
-['Workshop','A selected part and the tools of the workshop','Click a part in the picture or in the list. The 27 tools are sorted in four groups, with a search box.'],
+['Workshop','A selected part and the tools of the workshop','Click a part in the picture or in the list. The 28 tools are sorted in four groups, with a search box.'],
 ['Setup','Size and shape selection','Choose a size for each piece and select the shapes to include in your export.']],
 de:[
 ['3D-Vergleich','Ein Kleid aus dem Spiel vor und nach der Konvertierung','Links siehst du das Original, rechts die Konvertierung. Drehe beide Ansichten zusammen oder deaktiviere „Vergleichen“, um das Ergebnis zu vergrößern.'],
 ['Texturen','Outfit mit Texturen','Aktiviere „Texturen“, um die verfügbaren Materialien zu sehen. Färbungen und manche Effekte können im Spiel anders aussehen.'],
-['Werkstatt','Ein ausgewähltes Teil und die Werkzeuge der Werkstatt','Klicke im Bild oder in der Liste auf ein Teil. Die 27 Werkzeuge sind in vier Gruppen sortiert, dazu gibt es ein Suchfeld.'],
+['Werkstatt','Ein ausgewähltes Teil und die Werkzeuge der Werkstatt','Klicke im Bild oder in der Liste auf ein Teil. Die 28 Werkzeuge sind in vier Gruppen sortiert, dazu gibt es ein Suchfeld.'],
 ['Vorbereitung','Größen und Körperformen auswählen','Wähle für jedes Teil eine Größe und lege fest, welche Formen du exportieren möchtest.']]
 }
