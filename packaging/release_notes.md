@@ -1,31 +1,22 @@
-# Patch notes · 1.0.0-beta.10
+# Patch notes · 1.0.0-beta.11
 
 ## English
 
-- **High heels are recognised in more mods.** In some of them, the foot stayed flat and came out of the boot. It is now arched, and the shoe and the nails follow it. Convert the outfit again to benefit from it.
-- **You are told when your work cannot be saved**, for example because the disk is full. A yellow bar stays at the top until it is saved, with a **Save again** button. If you leave before that, Lalaweave asks what you want to do.
-- **The language you choose is kept** the next time you open the program.
-- **After an update of FluxHD2**, prepare the bodies again in the settings: the old calculations are no longer reused, and bodies you have uninstalled are no longer offered.
-- A damaged mod now gets a clear message.
-- The first conversion after this update takes a little longer, because the bodies are matched again.
+- **“Corrections made” opens again.** After a conversion, or when you resumed an outfit, this button of the workshop did nothing. It shows the list of your corrections again.
+- **ZIP with several versions of a mod**: the list shows shorter names, without folder or extension, unless two are the same.
+- The conversion itself has not changed: there is no need to convert your outfits again.
 
 ## Français
 
-- **Les talons hauts sont reconnus dans plus de mods.** Dans certains, le pied restait plat et sortait de la botte. Il est maintenant cambré, et la chaussure et les ongles le suivent. Convertis à nouveau la tenue pour en profiter.
-- **Tu es prévenu quand ton travail ne peut pas être enregistré**, par exemple si le disque est plein. Une barre jaune reste en haut jusqu’à ce que ce soit fait, avec un bouton **Réessayer**. Si tu quittes avant, Lalaweave te demande quoi faire.
-- **La langue choisie est gardée** à la prochaine ouverture du programme.
-- **Après une mise à jour de FluxHD2**, relance la préparation des corps dans les réglages : les anciens calculs ne sont plus réutilisés, et les corps désinstallés ne sont plus proposés.
-- Un mod abîmé donne maintenant un message clair.
-- La première conversion après cette mise à jour est un peu plus longue, car la correspondance des corps est refaite.
+- **« Corrections faites » s’ouvre à nouveau.** Après une conversion, ou en reprenant une tenue, ce bouton de l’atelier ne faisait rien. Il affiche de nouveau la liste de tes corrections.
+- **ZIP avec plusieurs versions d’un mod** : la liste affiche des noms plus courts, sans dossier ni extension, sauf si deux sont identiques.
+- La conversion elle-même n’a pas changé : inutile de convertir à nouveau tes tenues.
 
 ## Deutsch
 
-- **Hohe Absätze werden in mehr Mods erkannt.** In manchen blieb der Fuß flach und ragte aus dem Stiefel. Jetzt ist er gewölbt, und Schuh und Nägel folgen ihm. Wandle das Outfit dafür erneut um.
-- **Du erfährst, wenn deine Arbeit nicht gespeichert werden kann**, zum Beispiel weil der Datenträger voll ist. Ein gelber Balken bleibt oben stehen, bis sie gespeichert ist, mit einem Knopf **Erneut speichern**. Wenn du vorher gehst, fragt Lalaweave nach.
-- **Die gewählte Sprache bleibt erhalten**, wenn du das Programm wieder öffnest.
-- **Nach einem Update von FluxHD2** bereitest du die Körper in den Einstellungen erneut vor: Alte Berechnungen werden nicht mehr verwendet, und deinstallierte Körper werden nicht mehr angeboten.
-- Bei einer beschädigten Mod erscheint jetzt eine klare Meldung.
-- Die erste Umwandlung nach diesem Update dauert etwas länger, weil die Körper neu abgeglichen werden.
+- **„Vorgenommene Korrekturen“ öffnet sich wieder.** Nach einer Umwandlung oder beim Fortsetzen eines Outfits tat dieser Knopf der Werkstatt nichts. Er zeigt wieder die Liste deiner Korrekturen.
+- **ZIP mit mehreren Versionen einer Mod**: Die Liste zeigt kürzere Namen ohne Ordner und Endung, außer wenn zwei gleich sind.
+- Die Umwandlung selbst hat sich nicht geändert: Du musst deine Outfits nicht erneut umwandeln.
 
 ## Download · Téléchargement
 

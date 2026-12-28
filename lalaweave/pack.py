@@ -21,6 +21,7 @@ def archive_entries(path):
         if any(norm(n) == 'meta.json' for n in z.namelist()):
             return [None]
         return pmp_members(z)
+packs_inside = archive_entries       # the name used by from_mod.py
 
 
 def carriers(g):

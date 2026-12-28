@@ -1,4 +1,4 @@
-"""What is particular to this program in the tools: the measures of its bodies (m) and the tools that only it has."""
+"""What is particular to this program: the measures of its bodies (m), the tools that only it has, its colours and its sentences."""
 AREAS = [('Chest', .60), ('Waist', .51), ('Hips', .40), ('Knees', .19), ('Hem', .04)]       # height of each region
 LEAN = -50, 50, 5, 'mm', .5; HEM = -50, 50, 5, 'mm', .5; TRAIN = -80, 80, 12, 'mm', .5       # range, first value, unit and step of these tools
 LEG = .067, 0, -.01; SHOULDER = .069, .642, -.013; ARM = .146, -.212, .003       # left side: middle of the thigh, shoulder, direction of the arm
@@ -8,6 +8,24 @@ TRIMS = .0004, .0010, .0035       # belts and straps: smallest and largest gap a
 ZOOM = .06, 1.6       # height of the picture, closest and farthest
 TOOLS = {}; GROUPS = {}; BRUSHES = ()       # tools that only this program has, their group, and those that rub the fabric
 SHAPE_KEYS = False       # keep the spare vertices with which the game flattens a garment below another
+VIEW = .40, .95, 1.93       # 3D views: height of the centre, height of the picture, size of the original body compared with the new one
+BRUSH = 2.       # Smooth Brush, first size in cm
+TIME = 20, 20       # seconds of a conversion, before any is known: always, and per size
+PALETTE = ('#15161e', '#222432', '#7357ac', None)       # window, fields, selection, outline of the boxes
+SAY = dict(       # sentences of the window that are not the same in every program
+    setup='Lalaweave currently converts female Hyur outfits for female Lalafell using FluxHD2 only. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.',
+    mods_folder='<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe)',
+    read_bodies='Prepare',
+    home='‹  Library',
+    delete_pack='Delete the FluxHD2 pack…',
+    delete_hint='Only the pack created by Lalaweave. The original mod is never touched.',
+    removed='The original mod and the packs already created stay on your computer. To correct this outfit again, you will have to convert it again.',
+    trash='They go to the trash. The original mod, the outfit in this list and what is already installed in Penumbra are not touched.',
+    textures='The real colours of the mod. The skin stays plain, and dyes are not shown.',
+    start='Choose a part in the picture or the list, then select a tool.',
+    created='<b>{pack}</b> is ready.<br><br>1. Import it into Penumbra.<br>2. Choose the same chest shape as in FluxHD2.<br>3. Try the outfit while moving.<br><br>If you see a problem, go back to the home page and click “I saw a problem in game”.',
+    version='Version {number} · Beta {beta}',
+)
 
 
 def title(op): return ''       # another name for an edit in the history
