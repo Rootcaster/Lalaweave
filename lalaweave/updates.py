@@ -1,7 +1,8 @@
 """New versions published on GitHub. Only the public list of versions is read: no file and no setting is sent."""
-import hashlib, json, os, re, ssl, sys, time
+import hashlib, json, os, re, ssl, sys, tempfile, time
 from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from . import config
 from .language import LANGUAGES, code, txt
@@ -55,13 +56,20 @@ def _context():
         f = next((f for f in AUTHORITIES if Path(f).is_file()), None)
         if f: c.load_verify_locations(f)
     return c
-def _open(url): return urlopen(Request(url, headers={'User-Agent': NAME}), timeout=15, context=_context())
+class TooMany(ValueError): pass       # GitHub refuses for a while: 60 requests an hour for everyone behind the same connection
+def _open(url):
+    try: return urlopen(Request(url, headers={'User-Agent': NAME}), timeout=15, context=_context())
+    except HTTPError as e:
+        if e.code != 429 and not (e.code == 403 and (e.headers.get('X-RateLimit-Remaining') == '0' or e.headers.get('Retry-After'))): raise
+        now = time.time(); wait, reset = (e.headers.get(k) or '' for k in ('Retry-After', 'X-RateLimit-Reset')); t = now + int(wait) if wait.isdecimal() else int(reset) if reset.isdecimal() else now + 3600
+        raise TooMany(txt('GitHub has received too many requests from your internet connection. Try again after {time}.', time=time.strftime('%H:%M', time.localtime(min(max(t, now), now + 3600) + 60)))) from e
 
 
 def look():
     """Ask GitHub for the list of versions. Returns the newer one, or None."""
     try:
         with _open(LIST) as r: return newest(json.loads(r.read()))
+    except TooMany: raise
     except (OSError, ValueError, HTTPException) as e: raise ValueError(txt('GitHub did not answer. Check your internet connection, then try again.')) from e
 
 
@@ -69,21 +77,35 @@ def _checksum(f):
     with open(f, 'rb') as o: return hashlib.file_digest(o, 'sha256').hexdigest()
 
 
-def download(d, folder, job):
-    """Download the new version and check it. An existing file is never replaced. Returns its path."""
-    a = d['file']; folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); stem, suffix = os.path.splitext(a['name']); stem = f'{stem}-{d["version"]}'; f = folder / f'{stem}{suffix}'; i = 1
-    while f.exists():
-        if f.stat().st_size == a['size'] and _checksum(f) == a['sha256']: return f       # already downloaded
+def _place(folder, stem, suffix, a, take=False):
+    """(path, True if the new version is already there): the first free name. take: reserve it at once, so that nothing that arrives meanwhile is replaced."""
+    i = 1; f = folder / f'{stem}{suffix}'
+    while True:
+        if f.exists():
+            if f.stat().st_size == a['size'] and _checksum(f) == a['sha256']: return f, True
+        elif not take: return f, False
+        else:
+            try: open(f, 'xb').close(); return f, False
+            except FileExistsError: continue       # it has just arrived: look at it
         i += 1; f = folder / f'{stem} ({i}){suffix}'
-    part = f.with_name(f.name + '.part'); h = hashlib.sha256(); n = 0
+
+
+def download(d, folder, job):
+    """Download the new version and check it. An existing file is never replaced, even if it arrives during the download. Returns its path."""
+    a = d['file']; folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); stem, suffix = os.path.splitext(a['name']); stem = f'{stem}-{d["version"]}'; f, there = _place(folder, stem, suffix, a)
+    if there: return f
+    o, part = tempfile.mkstemp('.part', f'{stem}-', folder); part = Path(part); h = hashlib.sha256(); n = 0       # a name of its own: two windows may download at the same time
     try:
         try:
-            with _open(a['url']) as r, open(part, 'wb') as o:
+            with os.fdopen(o, 'wb') as o, _open(a['url']) as r:
                 while b := r.read(1 << 18):
                     n += len(b); h.update(b); o.write(b); job.fraction = min(1., n / a['size']); job(txt('{done} of {total} MB', done=n // 1000000, total=round(a['size'] / 1000000)))
                     if n > a['size']: break
-        except HTTPException as e: raise ValueError(txt('The download stopped before the end. Try again.')) from e
+        except (HTTPException, URLError, TimeoutError, ConnectionError) as e: raise ValueError(txt('The download stopped before the end. Try again.')) from e
         if n != a['size'] or h.hexdigest() != a['sha256']: raise ValueError(txt('The downloaded file is damaged, so it was deleted. Try again.'))
-        if suffix == '.AppImage': part.chmod(0o755)
-        part.rename(f); return f
+        part.chmod(0o755 if suffix == '.AppImage' else 0o644); f, there = _place(folder, stem, suffix, a, take=True)
+        if not there:
+            try: os.replace(part, f)       # over the empty file that keeps the name
+            except OSError: f.unlink(missing_ok=True); raise
+        return f
     finally: part.unlink(missing_ok=True)

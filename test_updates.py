@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
 from lalaweave import config, language, updates
 
 BODY = '# Patch notes\r\n\r\n## English\r\n\r\n- Hello\r\n\r\n## Français\r\n\r\n- Bonjour\r\n\r\n## Deutsch\r\n\r\n- Hallo\r\n\r\n## Download · Téléchargement\r\n\r\n- File\r\n'
@@ -74,8 +75,33 @@ class Updates(unittest.TestCase):
             with get(data), self.assertRaises(error): updates.download(d, out, j)
         self.assertEqual(list(out.iterdir()), [f])       # nothing half written is left
 
+    def test_file_that_arrives_during_the_download(self):
+        with patch.object(updates, 'file_name', lambda: f'{updates.NAME}-x86_64.AppImage'): d = updates.newest([release('v9.0.0')])
+        out = self.folder / 'downloads'; out.mkdir(); f = out / f'{updates.NAME}-x86_64-9.0.0.AppImage'; half = out / (f.name + '.part'); half.write_bytes(b'other window')
+        def arrives(data):
+            def job(t): f.write_bytes(data)
+            return job
+        with patch.object(updates, '_open', lambda url: io.BytesIO(DATA)):
+            g = updates.download(d, out, arrives(b'mine')); self.assertEqual((f.read_bytes(), g.read_bytes()), (b'mine', DATA)); self.assertNotEqual(g, f); self.assertTrue(os.name == 'nt' or os.access(g, os.X_OK)); g.unlink(); f.unlink()
+            self.assertEqual(updates.download(d, out, arrives(DATA)), f)       # the same version, from another window
+        self.assertEqual(half.read_bytes(), b'other window'); self.assertEqual(sorted(out.iterdir()), sorted([f, half]))
+        f.unlink()
+        with patch.object(updates, '_open', lambda url: io.BytesIO(DATA)), patch.object(updates.os, 'replace', Mock(side_effect=OSError)), self.assertRaises(OSError): updates.download(d, out, Job())
+        for e in (URLError('cut'), TimeoutError(), ConnectionResetError()):
+            with patch.object(updates, '_open', Mock(side_effect=e)), self.assertRaisesRegex(ValueError, 'stopped'): updates.download(d, out, Job())
+        self.assertEqual(list(out.iterdir()), [half])
+
     def test_without_internet(self):
-        with patch.object(updates, 'urlopen', Mock(side_effect=OSError('no network'))), self.assertRaisesRegex(ValueError, 'GitHub'): updates.look()
+        with patch.object(updates, 'urlopen', Mock(side_effect=OSError('no network'))), self.assertRaisesRegex(ValueError, 'internet connection, then'): updates.look()
+
+    def test_too_many_requests(self):
+        now = updates.time.time(); at = lambda t: updates.time.strftime('%H:%M', updates.time.localtime(t + 60))
+        def said(code, **k):
+            with patch.object(updates, 'urlopen', Mock(side_effect=HTTPError('u', code, 'no', {a.replace('_', '-'): b for a, b in k.items()}, None))), patch.object(updates.time, 'time', lambda: now), self.assertRaises(ValueError) as e: updates.look()
+            return str(e.exception)
+        for code, k, t in ((403, dict(X_RateLimit_Remaining='0', X_RateLimit_Reset=str(int(now) + 600)), int(now) + 600), (429, dict(Retry_After='120'), now + 120), (429, {}, now + 3600), (403, dict(X_RateLimit_Remaining='0', X_RateLimit_Reset='99999999999'), now + 3600)):
+            self.assertIn('too many requests', said(code, **k)); self.assertTrue(said(code, **k).endswith(at(t) + '.'), said(code, **k))
+        for code in (403, 404, 500): self.assertIn('did not answer', said(code))
 
     @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
     def test_window(self):
