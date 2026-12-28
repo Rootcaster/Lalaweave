@@ -1,6 +1,6 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.11
+# Lalaweave 1.0.0-beta.12
 
 Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
@@ -8,7 +8,7 @@ Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
 Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
 
-[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 11 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.11) · [Quellcode der mehrsprachigen Website](docs/)
+[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 12 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.12) · [Quellcode der mehrsprachigen Website](docs/)
 
 Linux · `./Lalaweave.sh`
 
