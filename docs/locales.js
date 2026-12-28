@@ -3,7 +3,7 @@ const translations = {
 'nav a[href="#atelier"]':['Screenshots','Einblicke'],
 'nav a[href="#guide"]':['Guide','Anleitung'],
 '.pill':['Download ↓','Herunterladen ↓'],
-'.tag':['<i></i> VERSION 1.0.0   /   BETA 10','<i></i> VERSION 1.0.0   /   BETA 10'],
+'.tag':['<i></i> VERSION 1.0.0   /   BETA 11','<i></i> VERSION 1.0.0   /   BETA 11'],
 '.hero h2':['A 3D studio for your female Lalafell','Ein 3D-Atelier für deine Lalafell'],
 '.hero p':['Give your Lalafell a bigger wardrobe! Tailor outfits from the Long Legs (Bibo+, YAB+, Rue+, Tre+, Neolithe…) to her size.','Große Auswahl für kleine Beine! Schneidere die Outfits der Langbeine (Bibo+, YAB+, Rue+, Tre+, Neolithe…) für deine Lalafell um und fülle ihren Kleiderschrank.'],
 '.hero .compat':['Currently for female Lalafell using FluxHD2 only.','Derzeit nur für weibliche Lalafell mit FluxHD2.'],
