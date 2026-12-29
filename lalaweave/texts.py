@@ -1,5 +1,11 @@
 """Translations: English text -> (French, German). Checked by check_texts.py."""
 TEXTS = {
+    'History': ('Historique', 'Verlauf'),
+    'Initial outfit': ('Tenue initiale', 'Ausgangsoutfit'),
+    'Reuse values': ('Reprendre les valeurs', 'Werte übernehmen'),
+    'Apply adds a new correction.': ('Appliquer ajoute une retouche à la précédente.', 'Anwenden fügt eine Korrektur hinzu.'),
+    'Undone: {change}': ('Annulé · {change}', 'Rückgängig · {change}'),
+    'Restored: {change}': ('Rétabli · {change}', 'Wiederhergestellt · {change}'),
     'Clearance': ('Marge', 'Abstand'),
     'Layers': ('Couches', 'Lagen'),
     'Restore overlapping layers': ('Réajuster les couches', 'Lagen anpassen'),

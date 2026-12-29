@@ -149,6 +149,13 @@ class MainWindow(BySize, FromMod, Window):
         box.setDecimals(1)
         box.setSuffix(' mm')
         box.setValue(15)
+        for op in reversed(self.p.edits[:self.p.pos]):
+            if op.get('only') != self.limited(dict(tool='layer_fit', ids=[self.sel[0]])).get('only'):
+                continue
+            if op.get('tool') == 'layer_fit' and op.get('ids') == [self.sel[0]] and op.get('vertex') == int(self.sel[1]):
+                box.setValue(op['clearance'])
+                self.pan.addWidget(label('Apply adds a new correction.', 's'))
+                break
         self.pan.addLayout(row(label('Clearance'), box))
         key, vertex = self.sel
         def operation():

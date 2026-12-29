@@ -1,7 +1,16 @@
 """NumPy geometry: neighbours, welding, smoothing, signed distances."""
+import threading
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
-_run = ThreadPoolExecutor(6)
+_run = ThreadPoolExecutor(6); _here = threading.local()
+
+
+def interruptible(tick, f):
+    """f(), with tick() called often from this thread: it raises an exception to stop there. The results are the same."""
+    _here.tick = tick
+    try: return f()
+    finally: del _here.tick
+def _pause(): getattr(_here, 'tick', int)()
 
 
 def blocks(n, step): return [slice(i, min(i + step, n)) for i in range(0, n, step)]
@@ -14,7 +23,7 @@ def par(f, n, step=1500):
 
 
 def d2(A, B):
-    A = np.asarray(A, np.float32); B = np.asarray(B, np.float32)
+    _pause(); A = np.asarray(A, np.float32); B = np.asarray(B, np.float32)
     return np.maximum((A * A).sum(1)[:, None] + (B * B).sum(1)[None] - 2 * A @ B.T, 0)
 
 
@@ -45,7 +54,7 @@ class Grid:
 
     def closest(self, Q, allow=None):
         """Index of the nearest point (-1 if none) and distance. allow(i, j) -> mask of permitted pairs."""
-        Q = np.asarray(Q, float)
+        _pause(); Q = np.asarray(Q, float)
         if not self.small and len(Q) > 200 and len(self.P) > 200:      # first very close: a point found within h/4 is necessarily the nearest
             if self.nearby is None: self.nearby = Grid(self.P, self.h / 4); self.nearby.small = True
             idx, dist = self.nearby.closest(Q, allow); r = np.flatnonzero(idx < 0)
@@ -60,7 +69,8 @@ class Grid:
             if allow is not None and len(i): m = allow(i, j); i, j = i[m], j[m]
             d = np.linalg.norm(Q[i] - self.P[j], axis=1); o = np.lexsort((d, i)); i, j, d = i[o], j[o], d[o]
             u = np.ones(len(i), bool); u[1:] = i[1:] != i[:-1]; idx[i[u]] = j[u]; dist[i[u]] = d[u]
-        list(_run.map(f, blocks(len(Q), 1500))); return idx, dist
+        for _ in _run.map(f, blocks(len(Q), 1500)): _pause()
+        return idx, dist
 
 
 def normals_of(P, T, entry_path=None):
