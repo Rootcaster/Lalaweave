@@ -1,5 +1,6 @@
 import os
 import struct
+import time
 import unittest
 from unittest.mock import Mock, patch
 import numpy as np
@@ -53,7 +54,7 @@ class Motion(unittest.TestCase):
         from lalaweave import interface as ui
         app = ui.QApplication.instance() or ui.application('en'); w = ui.MainWindow(); self.assertEqual(w.c_move.count(), len(motion.MOVES) + 1); self.assertFalse(w.b_move.isEnabled()); self.assertFalse(w.s_move.isEnabled())
         w.c_move.setCurrentIndex(2); w.choose_move(); self.assertIsNone(w.moving); w.s_move.setValue(300); w.forget_moves(); self.assertEqual(w.c_move.currentIndex(), 0)       # no outfit: nothing happens
-        said = []; w.p = Mock(edits=[], pos=0); w.X = {}; w.show_error = lambda m, d='': said.append(m); jobs = []; w.run_job = lambda f, completed, failed=None, **k: jobs.append((f, failed)); w.shape_name = lambda: 'x'; w.skeletons = lambda: ('c0201', 'c0201'); w.c_move.setCurrentIndex(2); w.choose_move()
+        said = []; w.p = Mock(edits=[], pos=0); w.X = {}; w.draw = lambda: None; w.show_error = lambda m, d='': said.append(m); jobs = []; w.run_job = lambda f, completed, failed=None, **k: jobs.append((f, failed)); w.shape_name = lambda: 'x'; w.skeletons = lambda: ('c0201', 'c0201'); w.c_move.setCurrentIndex(2); w.choose_move()
         with patch.object(motion.Skeleton, 'known', {}), patch.object(motion.sqpack, 'read', lambda p: None), patch.object(motion.sqpack, 'ROOT', '/nowhere/'), self.assertRaisesRegex(ValueError, 'game folder') as e: jobs[0][0](None)
         jobs[0][1](str(e.exception), ''); self.assertEqual(len(said), 1); self.assertEqual(w.c_move.currentIndex(), 0); self.assertIsNone(w.moving); w.p = None; w.close()
 
@@ -74,6 +75,53 @@ class Motion(unittest.TestCase):
         w.X = {}; w.ready = None; w.follow_moves(); t = w.stop_moves(); p.pos = 0; t.wait(); wait(); self.assertEqual((w._is_ready(), w.ready[4]), (True, [])); p.pos = 1       # another correction meanwhile: computed again for it
         w.move_wait.stop(); w.X = {}; w.show_error = Mock(); w._followers = Mock(side_effect=ValueError('no')); w.follow_moves(); wait(); w.follow_moves(); self.assertIsNone(w.move_job); w.show_error.assert_not_called(); self.assertEqual(w._followers.call_count, 1)
         w.awaiting = True; w.follow_moves(); wait(); w.show_error.assert_called_once(); self.assertFalse(w.awaiting); w.p = None; w.close()
+
+    def posed(self):
+        """A window that shows a square piece of fabric and a square of skin, half a turn away from where they are at rest."""
+        from lalaweave import interface as ui, renderer
+        app = ui.QApplication.instance() or ui.application('en'); w = ui.MainWindow(); self.addCleanup(w.close); self.addCleanup(setattr, w, 'p', None); w.go_to(w.p_outfit)
+        P = np.array([[x, y, 0.] for x in (0., .1, .2) for y in (0., .1, .2)]); T = np.array([[0, 3, 1], [1, 3, 4]]); N = np.tile([0., .6, .8], (9, 1)); w.p = Mock(edits=[], pos=0); w.p.T.part_list = []; w.X = {'top': P}; w.shape_name = lambda: 'x'; w.skeletons = lambda: ('a', 'b'); w.update_history = lambda: None
+        M = np.zeros((2, 1, 3, 4), 'f4'); M[:, 0, :3, :3] = np.diag([1, -1, -1]); M[:, 0, 1, 3] = 2; tie = lambda: motion.Moving(P, N, ['j_kosi'], np.ones((9, 1)), skeleton([('j_kosi', -1)], [[0, 1, 0]]))
+        right = {'top': tie(), 'skin': tie(), 'faces': T}; w.ready = w.p, 'x', w.X, ({}, right, True), []; w.exact = True; w.moving = [(M, 30., np.zeros(3, 'f4'))] * 2; w.seen_at = 0.
+        w.render_items = lambda X, source=False, selected=None: ([renderer.RenderItem(X['top'], T, N, (1, 1, 1)), renderer.RenderItem(P, T, N, (1, 1, 1))], ['top', 'skin']) if not source else ([], []); w.compare_box.setChecked(False); w.draw(); np.testing.assert_allclose(w.v2.render_items[0].P[4], [.1, 1.9, 0], atol=1e-6); return w, P, N
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_nothing_stays_in_the_pose(self):
+        """An animation interrupted by another page, or by a failure, leaves the outfit at rest on the screen, skin included."""
+        w, P, _ = self.posed(); w.go_to(w.p_wait); w._next_picture(); w.go_to(w.p_outfit); self.assertIsNone(w.moving)
+        for o in w.v2.render_items: np.testing.assert_allclose(o.P, P)
+        w, P, _ = self.posed(); w.c_move.setCurrentIndex(2); w.show_error = Mock(); jobs = []; w.run_job = lambda f, completed, failed=None, **k: jobs.append(failed); w.loaded_clips = lambda: None; w.start_moving(); jobs[0]('no', ''); w.show_error.assert_called_once()
+        for o in w.v2.render_items: np.testing.assert_allclose(o.P, P)
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_brushes_on_a_moving_outfit(self):
+        """The mouse touches the outfit in its pose; the edit is made at the same point of the outfit at rest, in the direction seen on the screen."""
+        from PySide6.QtWidgets import QCheckBox, QDoubleSpinBox
+        w, P, _ = self.posed(); done = []; w.do_edit = lambda *o: done.extend(o); r = QDoubleSpinBox(); r.setValue(5); w.inputs = dict(r=r, mirror=QCheckBox()); seen = np.array(w.v2.render_items[0].P[4], float)
+        w.drag_fabric(('top', 4, seen), np.array([0, 0, .02]), False); np.testing.assert_allclose(w.v2.render_items[0].P[4], seen + [0, 0, .02], atol=1e-6); self.assertIsNone(w.seen_at)       # follows the mouse, and the pose waits
+        w.drag_fabric(('top', 4, seen), np.array([0, 0, .02]), True); self.assertEqual(done[0]['where_at'], [4]); np.testing.assert_allclose(done[0]['vec'], [0, 0, -.02], atol=1e-6)
+        w.tmp = None; w.tool = 'smooth_brush'; v = QDoubleSpinBox(); v.setValue(80); w.inputs['v'] = v; w.p.T.component.return_value = part = Mock()
+        with patch('lalaweave.tools.rub_rounds', lambda *a: 1), patch('lalaweave.tools.seam_points', lambda *a: None), patch('lalaweave.tools.rub', lambda p, X, *a: X), patch('lalaweave.tools.rub_weight') as weight:
+            weight.return_value = np.zeros(9); w.seen_faces = lambda p: np.array([[0, 1, 2]]); w.rub_fabric(('top', 4, seen), False); np.testing.assert_allclose(weight.call_args[0][3], P[4], atol=1e-6)
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_light_of_a_moving_preview(self):
+        """The same moment, drawn again, has the same normals."""
+        w, _, N = self.posed(); w.tmp = dict(w.X); w.draw()
+        for _ in range(3): w._show_moment(); np.testing.assert_allclose(w.v2.render_items[0].N, N * [1, -1, -1], atol=1e-6)
+
+    @unittest.skipUnless(os.getenv('QT_QPA_PLATFORM') == 'offscreen', 'offscreen Qt')
+    def test_skin_goes_on_after_another_page(self):
+        """The skin of the last correction, interrupted by the making of a pack, is computed on the way back: the former one does not stay."""
+        from PySide6.QtWidgets import QApplication
+        from lalaweave import project
+        w, P, _ = self.posed(); w.to_rest(); T = np.array([[0, 3, 1]]); w.p.T.per_shape = (); w.computed = w.p, 'x'; w.skins_shown = {'x': ({}, (P, np.zeros((0, 3), int)))}; w.follow_moves = lambda: None
+        with patch.object(project, 'skin_view', lambda s, f, X: (P, T)):
+            w.go_to(w.p_wait); w.follow_skin(); self.assertIsNone(w.skin_job); w.go_to(w.p_outfit)
+            for _ in range(500):
+                QApplication.processEvents(); time.sleep(.002)
+                if w.skins_shown['x'][0] is w.X: break
+            np.testing.assert_array_equal(w._skin()[1], T)
 
 
 if __name__ == '__main__': unittest.main()

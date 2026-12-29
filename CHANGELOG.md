@@ -9,6 +9,10 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 ### Fixed
 
 - A mod with a group of combined boxes (“Combining” in Penumbra) is exported again: the export stopped with an error. Its boxes and their files are kept.
+- Leaving the outfit page during an animation, to create a pack for example, no longer leaves the outfit frozen in its last pose.
+- The skin of the last correction is computed on the way back to the outfit page: the former skin stayed when the page was left too early.
+- The brushes used on a moving outfit act on the point under the mouse, and no longer elsewhere on the outfit.
+- The light on a previewed part no longer turns at each picture of the animation.
 
 ## [1.0.0-beta.15] - 2026-12-29
 
