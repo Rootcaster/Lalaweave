@@ -114,6 +114,16 @@ class Checks(unittest.TestCase):
     def test_empty_option_that_shows_the_default_model(self):
         p = Pack(write_pack(self.d / 'b.pmp', 'B', default='small.mdl')); base, g = self.groups(p, 2); self.assertEqual([o['Name'] for o in g[0]['Options']], ['Middy', 'Shini']); self.assertTrue(base['Manipulations'])
 
+    def test_combined_boxes_that_bring_nothing(self):
+        """Boxes that work together keep their files in containers: their names have none, and the pack is written all the same."""
+        f = write_pack(self.d / 'g.pmp', 'M')
+        with ZipFile(f) as z: meta = json.loads(z.read('meta.json'))
+        meta['Groups'] += [dict(Name='Boxes', Type='Combining', Options=[dict(Name='A')], Containers=[dict(Files={}), dict(Files={'chara/x.tex': 'x.tex'})]), dict(Name='Nothing', Type='Combining', Options=[dict(Name='B')], Containers=[dict(Files={}), dict(Files={})])]
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(meta)); z.writestr('small.mdl', b'small'); z.writestr('medium.mdl', b'medium'); z.writestr('x.tex', b't')
+        out = self.d / 'go.pmp'; Pack(f).write_data(out, dict(top=0), dict(top=dict(Medium=b'new')), '1')
+        with ZipFile(out) as z: g = {k['Name']: k for k in (json.loads(z.read(n)) for n in z.namelist() if n.startswith('group_'))}; self.assertEqual(z.read('x.tex'), b't')
+        self.assertNotIn('Nothing', g); self.assertEqual([c['Files'] for c in g['Boxes']['Containers']], [{}, {'chara/x.tex': 'x.tex'}]); self.assertEqual(g['Boxes']['Options'], [dict(Name='A')])
+
     def test_changed_mod(self):
         f = write_pack(self.d / 'c.pmp', 'C'); p = Pack(f); d = dict(source=str(f), choice=dict(top=1), prints=dict(top=p.fingerprint('top', 1)), variants=dict(top='Medium')); p.z.close(); self.assertEqual(_same_variants(d), dict(top=1))
         write_pack(f, 'C', reverse=True); self.assertEqual(_same_variants(d), dict(top=0))

@@ -297,8 +297,8 @@ class Pack:
                     if any(o is x['option'] for x in grabbed): merge_into(base, clean(o))
                 on = int(g.get('DefaultSettings') or 0); g['DefaultSettings'] = sum((on >> i & 1) << n for n, i in enumerate(kept)); port = [port[i] for i in kept]; g['Options'] = port
             if t == 'Imc': groups.append(g); continue
-            g['Containers' if port is g.get('Containers') else 'Options'] = [clean(o) for o in port]
-            if any(o['Files'] or o['FileSwaps'] or o['Manipulations'] for o in g['Containers' if port is g.get('Containers') else 'Options']): groups.append(g)       # choices that no longer do anything are dropped
+            cleaned = [clean(o) for o in port]; g['Containers' if port is g.get('Containers') else 'Options'] = cleaned
+            if any(o['Files'] or o['FileSwaps'] or o['Manipulations'] for o in cleaned): groups.append(g)       # choices that no longer do anything are dropped
         dest.parent.mkdir(parents=True, exist_ok=True); fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix='.partial'); os.close(fd)
         try:
             with ZipFile(tmp, 'w', ZIP_DEFLATED, compresslevel=2) as z:

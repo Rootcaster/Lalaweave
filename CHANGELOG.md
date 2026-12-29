@@ -6,6 +6,10 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+### Fixed
+
+- A mod with a group of combined boxes (“Combining” in Penumbra) is exported again: the export stopped with an error. Its boxes and their files are kept.
+
 ## [1.0.0-beta.15] - 2026-12-29
 
 ### Added
