@@ -1,12 +1,12 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.13
+# Lalaweave 1.0.0-beta.14
 
 Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
 **Lalaweave passt Outfits für weibliche oder männliche Hyuran (TBSE) an FluxHD2 oder Otopop an und Otopop-Outfits an FluxHD2. Mit FluxHD2 für weibliche und männliche Lalafell.**
 
-[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 13 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13) · [Quellcode der mehrsprachigen Website](docs/)
+[Website](https://rootcaster.github.io/Lalaweave/) · [Beta 14 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.14) · [Quellcode der mehrsprachigen Website](docs/)
 
 Linux · `./Lalaweave.sh`
 

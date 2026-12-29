@@ -1,12 +1,12 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.13
+# Lalaweave 1.0.0-beta.14
 
 La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
 **Lalaweave adapte les tenues Hyur, féminines ou masculines (TBSE), à FluxHD2 ou Otopop, et les tenues Otopop à FluxHD2. Avec FluxHD2, pour Lalafelle et Lalafell homme.**
 
-[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 13](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13) · [Sources du site multilingue](docs/)
+[Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 14](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.14) · [Sources du site multilingue](docs/)
 
 Linux · `./Lalaweave.sh`
 
