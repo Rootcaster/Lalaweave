@@ -6,6 +6,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [1.0.0-beta.14] - 2026-12-29
+
 ### Added
 
 - History, on the left of the workshop: click a step to go back to it, or to restore it.
@@ -147,7 +149,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - First public version: female Hyur outfits to female Lalafell using FluxHD2.
 - Library, 3D comparison, corrections and PMP export.
 
-[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.13...HEAD
+[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.14...HEAD
+[1.0.0-beta.14]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.14
 [1.0.0-beta.13]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13
 [1.0.0-beta.12]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.12
 [1.0.0-beta.11]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.11
