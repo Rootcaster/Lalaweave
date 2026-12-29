@@ -3,29 +3,17 @@ import copy, hashlib, io, json, os, re, shutil, tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import bodies, mdl, men
+from . import bodies, mdl, men, ttmp
 from .bodies import JEWELS, PLACES, menu_order
 from .language import txt
+from .ttmp import pack_members as pmp_members, packs_inside
+archive_entries = packs_inside
 NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger'); BITS = dict(top=8, glv=32, dwn=128, sho=512, ear=2, nek=8, wrs=32, rir=128, ril=512)
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
 
 MAN_KEY = re.compile(KEY.pattern.replace('c0201', 'c0101'), re.I)
 LALA_KEY = re.compile(KEY.pattern.replace('c0201', 'c(?:1101|1201)'), re.I)
-
-
-def pmp_members(z):
-    return [n for n in z.namelist() if norm(n).endswith('.pmp')
-            and '__macosx' not in norm(n).split('/') and not norm(n).split('/')[-1].startswith('._')]
-
-
-def archive_entries(path):
-    """Inspect only the directory, leaving packed models on disk until selected."""
-    with ZipFile(path) as z:
-        if any(norm(n) == 'meta.json' for n in z.namelist()):
-            return [None]
-        return pmp_members(z)
-packs_inside = archive_entries       # the name used by from_mod.py
 
 
 def carriers(g):
@@ -66,11 +54,7 @@ class Pack:
     def __init__(self, pack_path, member=None, title=None, race=None):
         """race: whose clothes to convert when the mod holds some for women ('0201') and for men ('0101'). member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
-        z = ZipFile(f)
-        if "TTMPL.mpl" in z.namelist() and "TTMPD.mpd" in z.namelist():
-            from .ttmp import unpack
-            with z:
-                z = unpack(z)
+        z = ttmp.open_archive(f)
         if 'meta.json' not in {norm(n) for n in z.namelist()}:
             pm = pmp_members(z)
             if not pm: raise ValueError(txt('This file is not a Penumbra pack (.pmp).'))
@@ -85,7 +69,7 @@ class Pack:
                              if family in stem and 'lava' not in stem), len(preference))
             n = min(pm, key=priority) if member is None else member
             self.internal = n
-            with z: z = ZipFile(io.BytesIO(z.read(n)))
+            with z: z = ttmp.open_member(z, n)
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json')
         if self.meta.get('FileVersion') == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
         else: self.problem = js('default_mod.json') if 'default_mod.json' in self.part_names else {}; self.groups = [js(n) for n in sorted(self.part_names) if re.fullmatch(r'group_[^/]+\.json', n)]
@@ -277,7 +261,7 @@ class Pack:
         """models: {place: {shape: bytes}}. choice: {place: index}. Never replaces an existing file."""
         dest = Path(dest)
         if dest.exists(): raise FileExistsError(txt('This file already exists. Choose another name: Lalaweave never overwrites a pack.'))
-        grabbed = [self.options[p][i] for p, i in choice.items()]; resources = {}
+        grabbed = [self.options[p][i] for p, i in choice.items()]; resources = {}; male = any(men.SHAPE in v for v in models.values())
         def clean(o):
             o = copy.deepcopy(o); fi = {}
             for k, v in (o.get('Files') or {}).items():
@@ -288,8 +272,14 @@ class Pack:
                     resources[name] = 1
                     fi[k] = name.replace('/', chr(92)) if self.is_oto else v
             o['Files'] = fi; o['FileSwaps'] = {k: v for k, v in (o.get('FileSwaps') or {}).items() if not k.lower().endswith('.mdl')}
-            o['Manipulations'] = [m for m in o.get('Manipulations') or [] if m.get('Type') not in ('Eqdp', 'Est', 'Shp', 'Atr')]; return o
-        male = any(men.SHAPE in v for v in models.values()); base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
+            o['Manipulations'] = [m for m in o.get('Manipulations') or [] if m.get('Type') not in ('Eqdp', 'Est')]
+            for m in o['Manipulations']:       # hidden pieces and shapes that were only for the race of the source follow the outfit, unless the mod already says something for the Lalafell
+                d = m.get('Manipulation')
+                if m.get('Type') in ('Atr', 'Shp') and isinstance(d, dict) and d.get('GenderRaceCondition') == int(self.race):
+                    same = lambda x: {k: v for k, v in x.items() if k not in ('Entry', 'GenderRaceCondition')}; there = 1101 if male else 1201
+                    if not any(x.get('Type') == m['Type'] and (y := x.get('Manipulation') or {}).get('GenderRaceCondition') == there and same(y) == same(d) for x in o['Manipulations']): d['GenderRaceCondition'] = there
+            return o
+        base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
         optional = {}; taken = [o['group'] for o in grabbed]       # garments that can still be switched off in Penumbra, as in the original
         for p, o in zip(choice, grabbed):
             off = self.empty_option(o)
@@ -302,6 +292,10 @@ class Pack:
                     if any(o is x['option'] for x in grabbed): merge_into(base, clean(o))
                 continue
             g = dict(g)
+            if t == 'Multi' and (kept := [i for i, o in enumerate(port) if not any(o is x['option'] for x in grabbed)]) != list(range(len(port))):       # a ticked box that brings a converted garment: its textures always come with it
+                for o in port:
+                    if any(o is x['option'] for x in grabbed): merge_into(base, clean(o))
+                on = int(g.get('DefaultSettings') or 0); g['DefaultSettings'] = sum((on >> i & 1) << n for n, i in enumerate(kept)); port = [port[i] for i in kept]; g['Options'] = port
             if t == 'Imc': groups.append(g); continue
             g['Containers' if port is g.get('Containers') else 'Options'] = [clean(o) for o in port]
             if any(o['Files'] or o['FileSwaps'] or o['Manipulations'] for o in g['Containers' if port is g.get('Containers') else 'Options']): groups.append(g)       # choices that no longer do anything are dropped

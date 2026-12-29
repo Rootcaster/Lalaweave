@@ -1,8 +1,6 @@
-"""Automatic check: always compares the result with the original, and describes it in plain words."""
+"""Automatic check: compares the result with the original to score fabric settings."""
 import numpy as np
 from . import geo
-from .language import txt
-SENTENCES = dict(skin='Skin is poking through', fold='The fabric has a bump or a flipped fold', crumpled='The fabric is crumpled', layer='One garment clips through another', ground='The hem goes below the feet')
 
 FABRIC = 1.       # m²: beyond that, a garment is made of many layers (fur), and even a large hole would be a small share of it
 
@@ -12,7 +10,6 @@ class Problem:
     def __init__(self, problem_kind, component, amount, mark, X, sure=True, other=None):
         self.problem_kind, self.component, self.amount, self.mark, self.sure, self.other = problem_kind, component, float(amount), mark, sure, other; i = np.flatnonzero(mark > .5); P = X[i]; c = np.median(P, 0); self.vertex = int(i[((P - c) ** 2).sum(1).argmin()]); self.point = X[self.vertex]
         self.reach = float(np.clip(np.percentile(np.linalg.norm(P - self.point, axis=1), 70), .025, .08))
-    def sentence(self, part_names): return txt('{problem}: {component} and {other}' if self.other else '{problem}: {component}', problem=txt(SENTENCES[self.problem_kind]), component=part_names[self.component], other=part_names.get(self.other))
 
 
 def bump(p, q, top_limit=.80):

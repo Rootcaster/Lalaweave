@@ -18,7 +18,7 @@ def used_texts():
                     for c in ([a.body, a.orelse] if isinstance(a, ast.IfExp) else [a]):
                         if isinstance(c, ast.Constant) and isinstance(c.value, str) and (title == 'txt' or len(c.value) > 2): r.setdefault(c.value, f.name)
     [r.setdefault(x, 'own') for x in own.SAY.values()]
-    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], list(tools.GROUPS), phrases.PHRASES, checks.SENTENCES.values(), pack.NAMES.values(), outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
+    for l in ([x for v in tools.TOOLS.values() for x in v], [z for z, _ in tools.AREAS], list(tools.GROUPS), phrases.PHRASES, pack.NAMES.values(), outfit.DEFAULT_NAMES.values(), [n for _, n in outfit.KEYWORDS]): [r.setdefault(x, 'tables') for x in l]
     s = (Path(__file__).parent / 'lalaweave/outfit.py').read_text(encoding='utf-8'); [r.setdefault(x, 'outfit') for x in ('Small details', 'Lower body', 'top', 'legs', 'hands', 'feet', 'Dress', 'Skirt', 'Panties')]
     [r.setdefault(x, 'interface') for x in ('Front', 'Back', 'Side', 'Other side', 'Left or right', 'Down or up', 'Back or front', 'Tilt forward or back', 'Turn around itself', 'Tilt sideways', 'Width', 'Height', 'Depth')]
     [r.setdefault(x, 'help_text') for x in help_text.ABOUT]

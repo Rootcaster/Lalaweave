@@ -2,7 +2,7 @@
 
 # Lalaweave 1.0.0-beta.14
 
-La bibliothèque affiche chaque PMP des archives ZIP séparément.
+La bibliothèque affiche chaque PMP des archives ZIP séparément. Tu peux aussi ouvrir un mod installé dans Penumbra : il est seulement lu.
 
 **Lalaweave adapte les tenues Hyur, féminines ou masculines (TBSE), à FluxHD2 ou Otopop, et les tenues Otopop à FluxHD2. Avec FluxHD2, pour Lalafelle et Lalafell homme.**
 

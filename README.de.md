@@ -2,7 +2,7 @@
 
 # Lalaweave 1.0.0-beta.14
 
-Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
+Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an. Du kannst auch einen in Penumbra installierten Mod öffnen: Er wird nur gelesen.
 
 **Lalaweave passt Outfits für weibliche oder männliche Hyuran (TBSE) an FluxHD2 oder Otopop an und Otopop-Outfits an FluxHD2. Mit FluxHD2 für weibliche und männliche Lalafell.**
 

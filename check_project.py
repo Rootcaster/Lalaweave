@@ -91,7 +91,7 @@ class Checks(unittest.TestCase):
         cloth, front, back, panel = sheet(.1, 1, 0, .3, 41, 31), sheet(.104, .4, .14, .16, 9, 3), sheet(.1015, .4, .14, .16, 9, 3, True), sheet(.104, .4, .1, .2, 9, 5); self.assertEqual(len(trims.find(outfit(cloth, panel))), 0); self.assertEqual(len(trims.find(outfit(cloth, front))), 1); self.assertEqual(len(trims.find(outfit(cloth, front, back))), 0)
 
     def test_history(self):
-        p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top')); p.shape_list = ('Middy', 'Shini'); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.exam, p.pos = {}, {}, 1100
+        p = Project.__new__(Project); p.T = SimpleNamespace(follows_chest=lambda i: i.startswith('top')); p.shape_list = ('Middy', 'Shini'); p.base = {f: {'top:0': 0, 'glv:0': 0} for f in p.shape_list}; p.edits = [dict(amount=1)] * 1100; p.cache, p.pos = {}, 1100
         with patch('lalaweave.project.tools.apply_edit', lambda T, f, X, o: {k: v + o['amount'] * (1 if f == 'Middy' else 2) for k, v in X.items()}):
             self.assertEqual(p.state('Shini'), {'top:0': 2200, 'glv:0': 1100})       # gloves: always those of the first shape
             p.undo(); p.add_edit(dict(amount=3)); self.assertFalse(p.redo()); self.assertEqual(p.state('Shini'), {'top:0': 2204, 'glv:0': 1102}); self.assertEqual(p.state('Middy', 0)['top:0'], 0); self.assertLess(len(p.cache), 60)
@@ -234,6 +234,24 @@ class Checks(unittest.TestCase):
         P = np.random.default_rng(0).random((40, 3)); c = bodies.Catalogue(); c.f = [Path(f'top_Rue+_{i}.npz') for i in range(5)]; c.c = {c.f[1]: dict(P=P + .02)}
         with patch('lalaweave.bodies._load', lambda f: dict(P=P + .01 * int(f.stem[-1]))): best, error = c.choose('top', dict(P=P))
         self.assertEqual(best, c.f[0]); self.assertLess(error, 1e-3); self.assertEqual(list(c.c), [c.f[1]])
+
+    def test_atr_shp_and_multi_textures_kept(self):
+        """Atr and Shp manipulations survive export instead of being stripped, and Multi garment textures are promoted."""
+        f = self.d / 'm.pmp'
+        atr = dict(Type='Atr', Manipulation=dict(Attribute='atr_tv_a', Entry=False, Slot='Body', Id='553', GenderRaceCondition=201)); cat = dict(Type='Atr', Manipulation={**atr['Manipulation'], 'GenderRaceCondition': 801}); kept = dict(Type='Atr', Manipulation={**atr['Manipulation'], 'Attribute': 'atr_tv_b'}); said = dict(Type='Atr', Manipulation={**kept['Manipulation'], 'GenderRaceCondition': 1201, 'Entry': True})
+        shp = dict(Type='Shp', Manipulation=dict(Shape='shp_kat', Entry=True, ConnectorCondition='Wrists'))
+        opts = [dict(Name='Hat', Files={'chara/hat.tex': 'hat.tex'}), dict(Name='Dress', Files={MODEL.format('top'): 't.mdl', 'chara/t.tex': 't.tex'}, Manipulations=[atr, shp, cat, kept, said])]
+        with ZipFile(f, 'w') as z:
+            z.writestr('meta.json', json.dumps(dict(Name='M', FileVersion=4, Groups=[dict(Name='Install', Type='Multi', DefaultSettings=3, Options=opts)])))
+            for fn in ('hat.tex', 't.mdl', 't.tex'): z.writestr(fn, fn.encode())
+        out = self.d / 'mo.pmp'; Pack(f).write_data(out, dict(top=0), dict(top=dict(Middy=b'new')), '1')
+        with ZipFile(out) as z:
+            base = json.loads(z.read('default_mod.json')); g = [json.loads(z.read(n)) for n in z.namelist() if n.startswith('group_')]
+        self.assertIn('chara/t.tex', base['Files'])
+        types = {m['Type'] for m in base['Manipulations']}
+        self.assertTrue({'Atr', 'Shp', 'Eqdp'} <= types)
+        self.assertEqual([(m['Manipulation']['Attribute'], m['Manipulation']['GenderRaceCondition']) for m in base['Manipulations'] if m['Type'] == 'Atr'], [('atr_tv_a', 1201), ('atr_tv_a', 801), ('atr_tv_b', 201), ('atr_tv_b', 1201)])
+        self.assertEqual([o['Name'] for o in g[0]['Options']], ['Hat'])
 
 
 if __name__ == '__main__': unittest.main()

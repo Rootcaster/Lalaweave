@@ -5,64 +5,18 @@ from .by_size import *
 from .bodies import SHAPES
 from .pack import archive_entries, Pack
 from .project import Shapes
-from . import men
+from . import men, worn
 
 FOR = {men.WOMAN: 'Women', men.MAN: 'Men'}; WOMEN, MEN, OTOPOP = 'women', 'men', 'Otopop'       # whose clothes these are, and the bodies to convert to
 
 
 class MainWindow(BySize, FromMod, Window):
-    def list_files(self):
-        super().list_files()
-        # Keep TexTools support local to Lalaweave, including the library sort.
-        root = Path(self.folder.text())
-        try:
-            extra = [f for f in root.iterdir() if f.suffix.lower() == '.ttmp2' and f.is_file()]
-        except OSError:
-            return
-        if not extra:
-            return
-        items = [self.files.takeItem(0) for _ in range(self.files.count())]
-        for f in extra:
-            item = QListWidgetItem(f.stem)
-            item.setData(Qt.UserRole, str(f))
-            item.setToolTip(f.name)
-            items.append(item)
-
-        def key(item):
-            if self.order.currentIndex() == 1:
-                return item.text().casefold()
-            try:
-                stat = Path(item.data(Qt.UserRole)).stat()
-            except OSError:
-                return 0
-            return -stat.st_size if self.order.currentIndex() == 2 else -stat.st_mtime
-
-        for item in sorted(items, key=key):
-            self.files.addItem(item)
-        self.filter_files(self.filter.text())
-
-    def dropEvent(self, event):
-        for url in event.mimeData().urls():
-            f = url.toLocalFile()
-            if f.lower().endswith('.ttmp2'):
-                event.acceptProposedAction()
-                QTimer.singleShot(0, lambda: self.load_mod(f))
-                return
-        super().dropEvent(event)
-
-    def choose_mod(self):
-        f, _ = QFileDialog.getOpenFileName(self, txt('Choose a mod'),
-            config.read_data().get('last_folder', str(Path.home())),
-            'Penumbra / TexTools (*.pmp *.zip *.ttmp2 *.PMP *.ZIP *.TTMP2)')
-        if f:
-            self.load_mod(f)
-
     def load_mod(self, f, member=None):
         if self.busy or not f:
             return
         path = Path(f)
         config.remember(last_folder=str(path.parent))
-        if path.suffix.lower() == '.zip' and member is None:
+        if path.is_file() and path.suffix.lower() == '.zip' and member is None:
             try:
                 members = archive_entries(path)
             except (OSError, BadZipFile, ValueError, NotImplementedError, EOFError) as exc:
@@ -128,9 +82,39 @@ class MainWindow(BySize, FromMod, Window):
     def body_name(self): return 'Otopop' if 'Otopop' in self.p.shape_list else 'FluxHD2'
 
     def show_outfit(self, p, message=None):
+        self.skins_shown = {}
         self.v1.k = 1. if p.pack.is_oto else own.VIEW_MEN if self.made_for(p.pack) == men.MAN else own.VIEW[2]
         self.one_size = False
         return Window.show_outfit(self, p, message)
+
+    def _skin_line(self):
+        self.l_skin = label('The skin is being adjusted…', 's', False); self.l_skin.hide(); self.skin_wait = QTimer(self); self.skin_wait.setSingleShot(True); self.skin_wait.setInterval(600); self.skin_wait.timeout.connect(self.follow_skin); self.skins_shown = {}
+        return [self.l_skin]
+    def _skin(self):
+        r = self.skins_shown.get(self.shape_name())
+        if r: return r[1]
+        c = self.p.T.target(self.shape_name())[0]; return c['P'], c['T']
+    def follow_skin(self):
+        if not self.p or self.closing or self.pages.currentWidget() is not self.p_outfit or not self.computed or self.computed[0] is not self.p: self.l_skin.hide(); return
+        f, X = self.shape_name(), self.X; r = self.skins_shown.get(f)
+        if self.busy or self.skin_job or self.move_job or self.awaiting or self.stroke or self.computed[1] != f or self.skin_rests(): self.skin_wait.start(); return
+        exact = bool(r) and r[0] is X
+        if exact and (self.moving is None or self.exact or self.rough): self.l_skin.hide(); self.move_wait.start(); return
+        p, s = self.p, self.p.frozen(); self.l_skin.show(); t = self.skin_job = Job(lambda d: geo.interruptible(d.tick, lambda: worn.worn_skin(s, f, X, False) if exact else project.skin_view(s, f, X)), True)
+        def ended(skin=None):
+            self.skin_job = None
+            if self.closing: self.jobs or self.close(); return
+            if skin is not None and exact: self.put_exact_skin(p, f, X, skin)
+            elif skin and p is self.p: self.skins_shown[f] = X, skin; self.draw()
+            self.follow_skin()
+        def failed(m, d):
+            if exact: self.exact = True
+            elif p is self.p: self.skins_shown[f] = X, self._skin()
+            ended(); self.show_error(m, d)
+        t.completed.connect(ended); t.stopped.connect(ended); t.failed.connect(failed); self._guard = getattr(self, '_guard', [])[-6:] + [t]; t.start()
+    def stop_skin(self):
+        if self.skin_job: self.skin_job.cancelled = True; self.skin_wait.start()
+        return self.skin_job or super().stop_skin()
 
     PIECE_TOOLS = 'layer_move', 'layer_fit'
 
@@ -176,8 +160,9 @@ class MainWindow(BySize, FromMod, Window):
                 return
             p, op, shape, points = self.p, operation(), self.shape_name(), self.X
             def done(result):
-                self.tmp = result
-                self.draw()
+                if p is self.p and self.tool == 'layer_fit':
+                    self.tmp = result
+                    self.draw()
             self.run_job(lambda job: p.replay(shape, points, op), done)
         self.tool_actions.addLayout(row(make_button('Preview', preview_layer),
                                         make_button('Apply', lambda: self.do_edit(operation()), True)))

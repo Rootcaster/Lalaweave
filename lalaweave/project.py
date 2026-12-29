@@ -1,13 +1,21 @@
-"""Project: conversion, automatic corrections, history, saving and export."""
-import json, os, re, time
+"""Project: conversion, history, saving and export."""
+import copy, functools, hashlib, json, os, re, sys, time, zlib
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 import numpy as np
-from . import layers, fit_lower, config, checks, bodies, geo, mdl, men, opacity, sizes, tools
+from . import layers, fit_lower, config, checks, bodies, geo, mdl, men, opacity, outfit, sizes, tools
 from .bodies import SHAPES
 from .pack import Pack
 from .outfit import SKIN, Outfit
 from .language import txt
+
+
+@functools.lru_cache(1)
+def code_digest():
+    """Identifies the calculations themselves, not the version shown: works from the sources and in the built packages."""
+    def read(c): return [c.co_code.hex(), c.co_names, [read(k) if hasattr(k, 'co_code') else sorted(map(repr, k)) if isinstance(k, frozenset) else repr(k) for k in c.co_consts]]
+    try: return hashlib.md5(json.dumps([read(m.__spec__.loader.get_code(m.__name__)) for m in (bodies, checks, fit_lower, geo, layers, mdl, men, outfit, tools, sys.modules[__name__])]).encode()).hexdigest()
+    except (AttributeError, ImportError, TypeError): return ''       # the version number remains
 
 
 class Shapes(list):
@@ -25,7 +33,43 @@ class Project:
             raise ValueError('Hyur → FluxHD2 ♂')
         men.require(self.pack.race == men.MAN, men.SHAPE in self.shape_list, say)
         if not self.choice: raise ValueError(txt('Keep at least one part of the outfit.'))
-        self.T = Outfit(self.pack, self.choice, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.exam = {}; self.dismissed = set(); self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
+        self.T = Outfit(self.pack, self.choice, say); self.base = {}; self.edits = []; self.pos = 0; self.cache = {}; self.auto = []; self.file_path = None; self.setting = [1., 1.]; self.part_names = {p.id: p.title for p in self.T.part_list}; self.exports = []; self.prints = {p: self.pack.fingerprint(p, i) for p, i in self.choice.items()}
+
+    # ----- results kept on disk: opening an outfit again, or converting it again with the same choices, does not compute anything
+    KEEP = 12
+
+    def _result_file(self, auto_fix):
+        path = Path(self.pack_path); files = [path] if path.is_file() else sorted(path.rglob('*.json')); mod = [(f.name, f.stat().st_size, f.stat().st_mtime_ns) for f in files]
+        used = [e['hash'] for e in self.T.bodies.values()] + [hashlib.md5(bodies.target_part(s, pl).read_bytes()).hexdigest()[:12] for s in self.shape_list for pl in bodies.PLACES if bodies.target_part(s, pl).is_file()]
+        key = [config.VERSION, code_digest(), mod, self.pack.internal, self.pack.race, sorted(self.choice.items()), sorted(self.prints.items()), used, self.shape_list, self.setting, auto_fix and txt('Trying another fabric setting')]
+        return config.DATA / 'results' / (hashlib.md5(json.dumps(key, default=str).encode()).hexdigest() + ('.json' if auto_fix else '.npz'))
+
+    def _load_result(self, auto_fix):
+        before = self.setting
+        try:
+            g = self._result_file(True) if auto_fix else None; d = json.loads(g.read_text(encoding='utf-8')) if auto_fix else dict(edits=[], setting=self.setting, auto=[]); edits, auto, self.setting = list(d['edits']), list(d['auto']), list(d['setting']); f = self._result_file(False)
+            with open(f, 'rb') as h, np.load(h) as z:
+                base = {s: {p.id: z[f'{s} {p.id}'] for p in self.T.part_list} for s in self.shape_list}
+            if any(base[s][p.id].shape != p.Y.shape for s in base for p in self.T.part_list): raise ValueError
+        except (OSError, ValueError, KeyError, TypeError, EOFError, BadZipFile, zlib.error): self.setting = before; return False
+        self.base = base; self.edits = edits; self.pos = len(edits); self.auto = auto; self.cache = {}
+        for x in (f, g):
+            try: x and os.utime(x)
+            except OSError: pass
+        return True
+
+    def _save_result(self, start):
+        try:
+            f = self._result_file(False); f.parent.mkdir(parents=True, exist_ok=True); arrays = {f'{s} {i}': x for s, l in self.base.items() for i, x in l.items()}; config.write_whole(f, lambda o: np.savez(o, **arrays))
+            if start is not None:
+                d = json.dumps(dict(edits=self.edits, setting=self.setting, auto=self.auto, positions=f.name)).encode(); end, self.setting = self.setting, start
+                try: g = self._result_file(True)
+                finally: self.setting = end
+                config.write_whole(g, lambda o: o.write(d))
+            for old in sorted(f.parent.glob('*.npz'), key=lambda p: -p.stat().st_mtime)[self.KEEP:]: old.unlink()
+            for g in f.parent.glob('*.json'):
+                if not (f.parent / str(json.loads(g.read_text(encoding='utf-8')).get('positions'))).is_file(): g.unlink()
+        except (OSError, TypeError, ValueError, KeyError, AttributeError): pass
 
     # ----- conversion
     def _reshape(self, shape_name, first):
@@ -33,13 +77,14 @@ class Project:
         return self.T.adjust(shape_name, a, m, fixes) if shape_name == first or self.T.per_shape else {k: v.copy() for k, v in self.base[first].items()}
 
     def convert_all(self, auto_fix=True, progress=None):
+        if self._load_result(auto_fix): return self
+        start_setting = list(self.setting) if auto_fix else None
         report = progress or (lambda value: None)
         f0 = self.shape_list[0]
         self.base = {}
         self.edits = []
         self.pos = 0
         self.cache = {}
-        self.exam = {}
         self.auto = []
         # Reserve time for setup and the final checks. Rounds can finish early.
         span = (.85 if auto_fix else .87) / len(self.shape_list)
@@ -54,7 +99,7 @@ class Project:
                 self.T.fit_progress = None
             if i == 0 and auto_fix:
                 self._choose_setting(f0)
-        report(.99)
+        report(.99); self._save_result(start_setting)
         return self
 
     def _choose_setting(self, f):
@@ -85,44 +130,16 @@ class Project:
         return X
     def _forget(self):
         """Drop results that belong to edits that no longer exist."""
-        for c in (self.cache, self.exam):
-            for k in [k for k in c if k[1] > self.pos]: del c[k]
+        for k in [k for k in self.cache if k[1] > self.pos]: del self.cache[k]
     def add_edit(self, *ops):
         self._forget(); self.edits = self.edits[:self.pos] + [dict(o) for o in ops]; self.pos = len(self.edits)
+    def frozen(self):
+        """The outfit with its edits as they are now, for a computation that goes on while the user makes other ones."""
+        r = copy.copy(self); r.edits = list(self.edits); return r
     def undo(self):
         if self.pos: self.pos -= 1; return True
     def redo(self):
         if self.pos < len(self.edits): self.pos += 1; return True
-    def check(self, shape_name=None):
-        f = shape_name or self.shape_list[0]; k = (f, self.pos)
-        if k not in self.exam:
-            self.exam[k] = checks.analyse(self.T, f, self.state(f))
-            for q in [q for q in self.exam if abs(q[1] - self.pos) > 12]: del self.exam[q]
-        return self.known(f), self.exam[k][1]
-
-    @staticmethod
-    def alert_key(shape, problem):
-        # The analyser reports one aggregate per kind and part (or pair of parts).
-        return (shape, problem.problem_kind, problem.component, problem.other)
-
-    def set_dismissed(self, shape, problem=None):
-        previous = self.dismissed
-        if problem is None:
-            self.dismissed = {key for key in previous if key[0] != shape}
-        else:
-            self.dismissed = previous | {self.alert_key(shape, problem)}
-        try:
-            self.save_project()
-        except OSError:
-            self.dismissed = previous
-            raise
-
-    def known(self, shape_name):
-        """Problems of a shape if they were already computed for the current state, otherwise None."""
-        r = self.exam.get((shape_name, self.pos))
-        if r is None:
-            return None
-        return [x for x in r[0] if self.alert_key(shape_name, x) not in self.dismissed]
 
     # ----- saving: the pack path and the list of edits are enough to redo everything
     def save_project(self, file_path=None):
@@ -131,7 +148,7 @@ class Project:
             b = re.sub(r'[^\w +-]+', ' ', self.pack.title).strip()[:60] or 'outfit'; f = Path(file_path) if file_path else config.PROJECTS / f'{b}.json'; n = 2
             while not file_path and f.exists(): f = config.PROJECTS / f'{b} {n}.json'; n += 1
             self.file_path = f
-        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), dismissed=list(self.dismissed), title=self.pack.title, name=self.name, source=self.pack_path, race=self.pack.race, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
+        sizes.keep_former(self.file_path, self.edits); d = dict(version=config.VERSION, format=sizes.format_of(self.edits), title=self.pack.title, name=self.name, source=self.pack_path, race=self.pack.race, member=self.pack.internal, prints=self.prints, choice=self.choice, variants={p: self.pack.options[p][i]['title'] for p, i in self.choice.items()}, shape_list=self.shape_list, setting=self.setting, edits=self.edits[:self.pos], redo=self.edits[self.pos:], auto=self.auto, part_names={p.id: self.part_names[p.id] for p in self.T.part_list if self.part_names[p.id] != p.title}, exports=self.exports, date=time.strftime('%Y-%m-%d %H:%M'))
         config.write_whole(self.file_path, lambda o: o.write(json.dumps(d, ensure_ascii=False).encode())); return self.file_path
 
     @classmethod
@@ -139,7 +156,6 @@ class Project:
         d = json.loads(Path(file_path).read_text(encoding='utf-8')); sizes.check_format(d)
         if not Path(d['source']).exists(): raise FileNotFoundError(txt('The original pack was moved or deleted: {file_path}', file_path=d['source']))
         s = c(d['source'], _same_variants(d), Shapes(d['shape_list'], d.get('race') or men.WOMAN), say, d.get('member')); s.setting = d['setting']; s.convert_all(False); s.edits = [layers.current(o) for o in d['edits'] + d.get('redo', [])]; s.pos = len(d['edits']); s.auto = d['auto']; s.exports = d.get('exports', []); s.file_path = Path(file_path); s.name = d.get('name', '')
-        s.dismissed = {tuple(key) for key in d.get("dismissed", [])}
         s.part_names.update({k: v for k, v in d['part_names'].items() if k in s.part_names}); return s
 
     # ----- export
@@ -206,27 +222,59 @@ def model(s, place, shape_name):
             if m.el(u): e = m.get(u); n.set(u, np.c_[turned(e[:, :3] * 2 - 1) * .5 + .5, e[:, 3]] if m.el(u)[2] in (8,) else np.c_[turned(e[:, :3]), e[:, 3:]])
         if k == 0 or p.id not in weights: weights[p.id] = _follow_body(T, p, shape_name, x, known)
         names, W = weights[p.id]; n.set_weights(names, W[q]); n.subs = [(a, c, [_heel(t) for t in at]) for a, c, at in m.subs]; out.append(n)
-    _rot.clear(); skin = T.skins.get(place)
-    garment_count = len(out)
-    if skin is not None:
-        Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place, shape_name)
-        for pl in bodies.PLACES:
-            f = bodies.target_part(shape_name, pl); src = T.cat.read_data(T.bodies[pl])
-            if pl != place:           # a dress may also carry the legs, trousers may carry the feet
-                e = src['P'][::7]; e = bodies.pose_foot(src, T.pose, e) if pl == 'sho' and T.pose else e; _, d = Sp.g.closest(e)
-                if pl in s.choice or (d < .004).mean() < .3: continue
-            b, i2 = mdl.read(f.read_bytes()); bb |= i2['bonebb']
-            for m in b:
-                if not m.vc or not len(m.tris) or (not m.mat.endswith('b0001_g.mtrl') if shape_name == 'Otopop' else 'fluxhd' not in m.mat): continue
-                m = m.copy(); P = m.P
-                if pl == 'sho' and T.pose: q = bodies.target_skin(shape_name, pl); m.set(0, bodies.pose_foot(q, T.pose, P, lala=True)); r = _rotate(m, m.P, P, m.tris, geo.weld_vertices(P)); m.set(3, r(m.get(3)[:, :3]))
-                c = _cache(s, shape_name, m, Sp, fabric); m.keep_tris(~c[m.tris].all(1))
-                if not len(m.tris): continue
-                m = mdl.compact(m); m.mat = '/' + m.mat.split('/')[-1]; out.append(m)
+    _rot.clear(); garment_count = len(out); out += _new_skin(s, place, shape_name, X, bb)
     if not out: raise ValueError(txt('There is nothing to write for this part.'))
     if place == "dwn":
         fit_lower.stabilise(out[:garment_count], out[garment_count:])
     return mdl.write(out, bb)
+
+
+def _carried(T, pl):
+    """Is this piece of the body already part of another garment, as the legs in a dress?"""
+    kept = T.__dict__.setdefault('carried', {})
+    if pl not in kept:
+        src = T.cat.read_data(T.bodies[pl]); e = bodies.pose_foot(src, T.pose, src['P'][::7]) if pl == 'sho' and T.pose else src['P'][::7]
+        bare = [geo.Surface(k['P'], k['T'], None, .03) for k in T.skins.values() if k is not None]
+        kept[pl] = any((S.g.closest(e)[1] < .004).mean() >= .3 for S in bare)
+    return kept[pl]
+
+
+def _new_skin(s, place, shape_name, X, bb, quick=False):
+    """Skin of the new body, without what the author had removed under the fabric."""
+    T = s.T; skin = T.skins.get(place); out = []
+    if skin is None: return out
+    Sp = geo.Surface(skin['P'], skin['T'], None, .03); fabric = _covered(s, X, place, shape_name)
+    for pl in bodies.PLACES:
+        f = bodies.target_part(shape_name, pl); src = T.cat.read_data(T.bodies[pl])
+        if pl != place:           # a dress may also carry the legs, trousers may carry the feet
+            e = src['P'][::7]; e = bodies.pose_foot(src, T.pose, e) if pl == 'sho' and T.pose else e; _, d = Sp.g.closest(e)
+            if pl in s.choice or (d < .004).mean() < .3: continue
+        b, i2 = mdl.read(f.read_bytes()); bb |= i2['bonebb']
+        for m in b:
+            if not m.vc or not len(m.tris) or (not m.mat.endswith('b0001_g.mtrl') if shape_name == 'Otopop' else 'fluxhd' not in m.mat): continue
+            m = m.copy(); P = m.P
+            if pl == 'sho' and T.pose: q = bodies.target_skin(shape_name, pl); m.set(0, bodies.pose_foot(q, T.pose, P, lala=True)); r = _rotate(m, m.P, P, m.tris, geo.weld_vertices(P)); m.set(3, r(m.get(3)[:, :3]))
+            c = _cache(s, shape_name, m, Sp, fabric, quick); m.keep_tris(~c[m.tris].all(1))
+            if not len(m.tris): continue
+            m = mdl.compact(m); m.mat = '/' + m.mat.split('/')[-1]; out.append(m)
+    return out
+
+
+def skin_view(s, shape_name, X):
+    """Skin of the result for the 3D preview at rest."""
+    T = s.T; P = []; F = []; n = 0
+    for pl in s.choice:
+        ms = _new_skin(s, pl, shape_name, X, {}, True)
+        if pl == 'dwn' and ms:
+            cloth = []
+            for p in T.part_list:
+                if p.place == 'dwn':
+                    for m, k in zip(p.ms, p.starts): c = m.copy(); c.set(0, X[p.id][k:k + m.vc]); cloth.append(c)
+            fit_lower.stabilise(cloth, ms)
+        for m in ms: P.append(m.P); F.append(m.tris + n); n += m.vc
+    for pl in bodies.PLACES:
+        if pl not in s.choice and not _carried(T, pl): k = bodies.target_skin(shape_name, pl); P.append(k['P']); F.append(k['T'] + n); n += len(k['P'])
+    return (np.concatenate(P), np.concatenate(F)) if P else (np.zeros((0, 3)), np.zeros((0, 3), int))
 
 
 BODY = re.compile(r'(j|iv)_(kosi|sebo|c_mune|mune|kubi|kao|sako|ude|te|asi|oya|hito|naka|kusu|ko|shiri|fukubu|daitai|nitoukin|heso)(_|$)|n_(hkata|hhiji|hte)_')
@@ -268,7 +316,7 @@ def _covered(s, X, place, shape_name):
     tris = np.concatenate(tris) if tris else (); return f(P), geo.Surface(np.concatenate([X[p.id] for p in P]), tris, None, .02) if len(tris) else None
 
 
-def _cache(s, shape_name, m, Sp, fabric):
+def _cache(s, shape_name, m, Sp, fabric, quick=False):
     """Skin vertices to remove: missing from the mod's skin and covered by fabric, or requested by the user."""
     P, N = m.P, m.N; t = geo.Fabric(P, m.tris); W = m.weights(); G = bodies.regions(W, m.bones); C = s.T.field(shape_name); r = np.zeros(len(P), bool)
     if not hasattr(C, 'inverse'): I = bodies.Field(dict(Y=C.X, X=C.Y, G=C.G, N=C.NX, NX=C.N)); C.inverse = I
@@ -282,4 +330,6 @@ def _cache(s, shape_name, m, Sp, fabric):
         if not len(T): return c
         k = 5; B = np.array([(a, b, k - a - b) for a in range(k + 1) for b in range(k + 1 - a)]) / k; p = np.einsum('sk,nkc->nsc', B, P[T]).reshape(-1, 3); n = geo.unit(np.einsum('sk,nkc->nsc', B, N[T]).reshape(-1, 3)); body = s.T.target(shape_name)[1]
         seen = geo.seen_from_outside(p, n, [(S.triangles, 0.), (body.triangles, .004)]).reshape(len(T), -1).any(1); c[T[seen].ravel()] = False; return c
-    r = (a > .014) & covers(fabric[0], .02) | hidden(fabric[1], .012); f = t.average(r.astype(float)); f = np.minimum(f, 1 - (t.neighbours((f < .99).astype(float)) > 0)); return f[t.w] > .99
+    r = (a > .014) & covers(fabric[0], .02)
+    if not quick: r |= hidden(fabric[1], .012)
+    f = t.average(r.astype(float)); f = np.minimum(f, 1 - (t.neighbours((f < .99).astype(float)) > 0)); return f[t.w] > .99
