@@ -3,13 +3,14 @@ import copy, hashlib, io, json, os, re, shutil, tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
-from . import bodies, mdl
+from . import bodies, mdl, men
 from .bodies import JEWELS, PLACES, menu_order
 from .language import txt
 NAMES = dict(top='Top', dwn='Legs', glv='Gloves', sho='Shoes', ear='Earrings', nek='Necklace', wrs='Bracelets', ril='Left ring', rir='Right ring'); SLOTS = dict(top='Body', glv='Hands', dwn='Legs', sho='Feet', ear='Ears', nek='Neck', wrs='Wrists', ril='LFinger', rir='RFinger'); BITS = dict(top=8, glv=32, dwn=128, sho=512, ear=2, nek=8, wrs=32, rir=128, ril=512)
 KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top|glv|dwn|sho|ear|nek|wrs|ril|rir)\.mdl$', re.I); MATERIAL = re.compile(rb'(mt_c\d{4}[ea]\d{4}_[\w-]+\.mtrl)\0', re.I); norm = lambda n: n.replace('\\', '/').lower()
 
 
+MAN_KEY = re.compile(KEY.pattern.replace('c0201', 'c0101'), re.I)
 LALA_KEY = re.compile(KEY.pattern.replace('c0201', 'c(?:1101|1201)'), re.I)
 
 
@@ -61,8 +62,9 @@ def _extra(a, b):
 
 
 class Pack:
-    def __init__(self, pack_path, member=None, title=None):
-        """member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
+    race = men.WOMAN; races = ()       # whose clothes are read, and whose clothes the mod holds
+    def __init__(self, pack_path, member=None, title=None, race=None):
+        """race: whose clothes to convert when the mod holds some for women ('0201') and for men ('0101'). member: exact name of the pack to read inside a .zip that contains several. title: only for a pack already in memory."""
         f = pack_path if title else Path(pack_path); self.pack_path = Path(title) if title else f; self.inside = []; self.internal = None; self.borrowed = {}; self._garments = {}
         z = ZipFile(f)
         if "TTMPL.mpl" in z.namelist() and "TTMPD.mpd" in z.namelist():
@@ -87,37 +89,45 @@ class Pack:
         self.z = z; self.part_names = {norm(n): n for n in z.namelist()}; js = lambda n: json.loads(z.read(self.part_names[n]).decode('utf-8-sig')); self.meta = js('meta.json')
         if self.meta.get('FileVersion') == 4: self.problem = self.meta.get('DefaultData') or {}; self.groups = self.meta.get('Groups') or []
         else: self.problem = js('default_mod.json') if 'default_mod.json' in self.part_names else {}; self.groups = [js(n) for n in sorted(self.part_names) if re.fullmatch(r'group_[^/]+\.json', n)]
-        self.title = self.meta.get('Name') or self.pack_path.stem; self.options = {}; self.notice = []
+        self.title = self.meta.get('Name') or self.pack_path.stem; self.options = {}; self.notice = []; for_men = {}
         for g in [dict(Name='', Options=[self.problem])] + self.groups:
             for i, o in enumerate(carriers(g)):
                 for k, v in (o.get('Files') or {}).items():
-                    m = KEY.match(norm(k)) or LALA_KEY.match(norm(k))
+                    m = KEY.match(norm(k)) or LALA_KEY.match(norm(k)); found = self.options
+                    if not m: m = MAN_KEY.match(norm(k)); found = for_men
                     if m and norm(v) in self.part_names:
-                        title = o.get('Name') or (g['Name'] and f"{g['Name']} {i + 1}") or txt('Single model'); self.options.setdefault(m[2].lower(), []).append(dict(title=title, group=g, option=o, entry_path=norm(k), file_path=self.part_names[norm(v)], eq=m[1].lower()))
+                        title = o.get('Name') or (g['Name'] and f"{g['Name']} {i + 1}") or txt('Single model'); found.setdefault(m[2].lower(), []).append(dict(title=title, group=g, option=o, entry_path=norm(k), file_path=self.part_names[norm(v)], eq=m[1].lower()))
         # Penumbra may map the same garment to both Lalafell races.
-        def race(o):
+        def race_of(o):
             return o['entry_path'].split('/model/c')[1][:4]
-        lala = [o for opts in self.options.values() for o in opts if race(o) != '0201']
+        lala = [o for opts in self.options.values() for o in opts if race_of(o) != '0201']
         self.is_oto = bool(lala) and ('otopop' in self.title.lower() or any(
             b'b0001_g.mtrl' in self.raw_model(o) for o in lala))
+        women = any(race_of(o) == men.WOMAN for l in self.options.values() for o in l) and not self.is_oto; self.races = [r for r, k in ((men.WOMAN, women), (men.MAN, for_men)) if k]
+        self.race = race if race in self.races else men.MAN if not self.is_oto and for_men and (not women or self._made_for_men()) else men.WOMAN
+        if self.race == men.MAN: self.is_oto = False; lala = []; self.options = for_men
         if lala and not self.is_oto and self.pack_path.suffix.lower() == '.ttmp2' and not any(
                 b'b0001_bibo.mtrl' in self.raw_model(o) for opts in self.options.values()
-                for o in opts if race(o) == '0201'):
-            raise ValueError(txt('No compatible female Hyur or Otopop outfit found.'))
+                for o in opts if race_of(o) == '0201'):
+            raise ValueError(txt('No compatible Hyur or Otopop outfit found.'))
         selected = {}
         for slot, opts in self.options.items():
             for o in opts:
-                if self.is_oto != (race(o) != '0201'):
+                if self.is_oto != (race_of(o) != self.race):
                     continue
-                if race(o) == '1101' and any(race(q) == '1201' and q['option'] is o['option']
+                if race_of(o) == '1101' and any(race_of(q) == '1201' and q['option'] is o['option']
                                             and q['eq'] == o['eq'] for q in opts):
                     continue
                 selected.setdefault(slot, []).append(o)
         self.options = selected
         if 'ear' in self.options and any(self._on_the_head(o) for o in self.options['ear']): del self.options['ear']; self.notice.append(txt('The earrings in this pack are not converted.'))       # the bodies have no head to follow
-        if not self.options: raise ValueError(txt('No compatible female Hyur or Otopop outfit found.'))
+        if not self.options: raise ValueError(txt('No compatible Hyur or Otopop outfit found.'))
 
         self._complete()
+
+    def _made_for_men(self):
+        """Do the names speak of a body for men only? Some of these mods also bring a single part for women."""
+        n = [self.title, self.pack_path.name, self.internal or '']; return any(map(men.family_of, n)) and not re.search(r'\b(rue|yab|tre|bibo|neolithe)\b', re.sub(r'[_+]', ' ', ' '.join(n).lower().replace('é', 'e')))
 
     def _complete(self):
         """Some packs only contain 3D models and rely on the textures of another pack. Without its materials a garment is invisible in game:
@@ -201,6 +211,9 @@ class Pack:
         return None
 
     def region_of(self, choice=None):
+        if self.race == men.MAN:
+            chosen = [' '.join((self.options[s][i]['group'].get('Name') or '', self.options[s][i]['title'])) for s, i in (choice or {}).items()]
+            return next((f for t in (*chosen, self.internal or '', self.title, self.pack_path.stem) if (f := men.family_of(t))), 'TBSE')
         for slot, index in (choice or {}).items():
             variant = self.variant_family(slot, index)
             if variant == 'Neolithe':
@@ -232,6 +245,9 @@ class Pack:
     def suggest(self, place):
         """Suggested variant: the most complete garment, then the most promising top, then medium size, short nails, no muscles, preferably the body of the pack."""
         c = self.options[place]; full = [i for i, g in enumerate(self.garments(place)) if g == 0]
+        if self.race == men.MAN:
+            if place in JEWELS and 'top' in self.options and (j := self.with_top(place, self.suggest('top'))) is not None: return j
+            return min(full, key=lambda i: men.rank(c[i]))
         if place == 'top':
             k = bodies.installed()
             def rank(i):
@@ -273,13 +289,13 @@ class Pack:
                     fi[k] = name.replace('/', chr(92)) if self.is_oto else v
             o['Files'] = fi; o['FileSwaps'] = {k: v for k, v in (o.get('FileSwaps') or {}).items() if not k.lower().endswith('.mdl')}
             o['Manipulations'] = [m for m in o.get('Manipulations') or [] if m.get('Type') not in ('Eqdp', 'Est', 'Shp', 'Atr')]; return o
-        base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
+        male = any(men.SHAPE in v for v in models.values()); base = clean(self.problem); groups = []; merge_into = lambda a, b: (a['Files'].update(b['Files']), a['FileSwaps'].update(b['FileSwaps']), a['Manipulations'].extend(b['Manipulations']))
         optional = {}; taken = [o['group'] for o in grabbed]       # garments that can still be switched off in Penumbra, as in the original
         for p, o in zip(choice, grabbed):
             off = self.empty_option(o)
             if off is not None and sum(g is o['group'] for g in taken) == 1: optional[p] = (o['group'], clean(off), clean(o['option']))
         for g in self.groups:
-            t = g.get('Type'); port = carriers(g); has_model = [any((LALA_KEY if self.is_oto else KEY).match(norm(k)) for k in (o.get('Files') or {})) for o in port]
+            t = g.get('Type'); port = carriers(g); has_model = [any((LALA_KEY if self.is_oto else MAN_KEY if self.race == men.MAN else KEY).match(norm(k)) for k in (o.get('Files') or {})) for o in port]
             if any(g is x[0] for x in optional.values()): continue
             if any(has_model) and t in ('Single', 'Combining'):
                 for o in port:
@@ -296,14 +312,14 @@ class Pack:
                 for place, var in models.items():
                     o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []
                     for shape_name in menu_order(var):
-                        b = var[shape_name]; n = f'lalaweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {re.sub(r'/model/c\d{4}', '/model/c' + r, o['entry_path']): n.replace('/', '\\') for r in ('1101', '1201')}
+                        b = var[shape_name]; n = f'lalaweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {re.sub(r'/model/c\d{4}', '/model/c' + r, o['entry_path']): n.replace('/', '\\') for r in (('1101',) if male else ('1101', '1201'))}
                         if group is not None: v = copy.deepcopy(on); v['Name'] = shape_name if len(var) > 1 else o['title']; v['Files'].update(fi); variants.append(v)
                         elif len(var) == 1: base['Files'].update(fi)
                         else:
                             s = next((x for x in shape_list if x['Name'] == shape_name), None)       # the top and a jacket worn as a jewel follow the same choice
                             if s is None: s = dict(Name=shape_name, Description='', Files={}, FileSwaps={}, Manipulations=[]); shape_list.append(s)
                             s['Files'].update(fi)
-                    eqdp = dict(Type='Eqdp', Manipulation=dict(Entry=BITS[place], Gender='Female', Race='Lalafell', SetId=str(int(o['eq'][1:])), Slot=SLOTS[place]))
+                    eqdp = dict(Type='Eqdp', Manipulation=dict(Entry=BITS[place], Gender='Male' if male else 'Female', Race='Lalafell', SetId=str(int(o['eq'][1:])), Slot=SLOTS[place]))
                     for v in variants or [base]: v['Manipulations'].append(eqdp)
                     if variants: switched.append(dict(group, Name=group.get('Name') or txt(NAMES[place]), Description=txt('Choose the same shape as in FluxHD2.') if len(var) > 1 else '', Options=[off] + variants, DefaultSettings=1))
                 if shape_list: groups.insert(0, dict(Version=0, Name=txt('FluxHD2 chest'), Description=txt('Choose the same shape as in FluxHD2.'), Type='Single', Priority=100, DefaultSettings=0, Options=shape_list))
@@ -314,7 +330,7 @@ class Pack:
                         while (d := a.read(1 << 20)): b.write(d)
                 put = lambda n, x: z.writestr(n, json.dumps(x, ensure_ascii=False, indent=2))
                 body = 'Otopop' if any('Otopop' in v for v in models.values()) else 'FluxHD2'
-                put('meta.json', dict(FileVersion=3, Name=f'{self.title} ({body}){name_suffix}', Author=self.meta.get('Author') or '', Description=txt('Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version).replace('FluxHD2', body) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
+                put('meta.json', dict(FileVersion=3, Name=f'{self.title} ({body}{" male" if male else ""}){name_suffix}', Author=self.meta.get('Author') or '', Description=(txt('Converted for male Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version) if male else txt('Converted for female Lalafell using FluxHD2 by Lalaweave {version}. For private use.', version=version)).replace('FluxHD2', body) + '\n' + details, Version=version, Website=self.meta.get('Website') or '', ModTags=[]))
                 base.setdefault('Version', 0); [base.pop(k, None) for k in ('Name', 'Description')]; put('default_mod.json', base)
                 for i, g in enumerate(groups, 1): g.setdefault('Version', 0); g.setdefault('Priority', 0); g.setdefault('DefaultSettings', 0); put(f'group_{i:03}_{re.sub(r"[^a-z0-9]+", "_", (g.get("Name") or "g").lower())[:40]}.json', g)
             if os.name != 'nt': os.chmod(tmp, 0o644)

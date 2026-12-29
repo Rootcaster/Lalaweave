@@ -5,10 +5,10 @@ from zipfile import BadZipFile
 
 
 def _arguments():
-    p = argparse.ArgumentParser(prog='lalaweave', description='Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.')
+    p = argparse.ArgumentParser(prog='lalaweave', description='Convert Hyur outfits, for women or for men (TBSE), to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.')
     p.add_argument('file', nargs='?', help='mod to open (.pmp, .zip or .ttmp2)')
     p.add_argument('--convert', metavar='PMP', help='convert without opening the window'); p.add_argument('--output', metavar='PMP', help='new pack to create (never overwrites)')
-    p.add_argument('--shapes', default='Middy,Vanilla,Shini', help='FluxHD2 shapes, comma separated, or Otopop'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')
+    p.add_argument('--shapes', help='FluxHD2 shapes for women, comma separated (Middy,Vanilla,Shini), Male or Otopop'); p.add_argument('--clothes-for', choices=('women', 'men'), help='whose clothes to convert, if the mod holds both'); p.add_argument('--parts', help='only these parts: top,dwn,glv,sho')
     p.add_argument('--member', help='pack to read inside a .zip that contains several')
     p.add_argument('--prepare', action='store_true', help='read the installed bodies'); p.add_argument('--mods', help='Penumbra mod folder'); p.add_argument('--game', help='game folder')
     p.add_argument('--lang', choices=('en', 'fr', 'de')); p.add_argument('--self-test', action='store_true', help='check that the program is complete'); p.add_argument('--log', help='write messages to this file')
@@ -41,9 +41,9 @@ def main():
                 m, j = config.guess_folders(); m, j = a.mods or m, a.game or j; print(m, '|', j); bodies.run_setup(m, j, print); config.write_data(mods=m, game_dir=j)
             if a.convert:
                 if not a.output: raise ValueError('--output ?')
-                from lalaweave.project import Pack, Project
-                P = Pack(a.convert, a.member); ch = {k: P.suggest(k) for k in P.options if not a.parts or k in a.parts.split(',')}
-                p = Project(a.convert, ch, a.shapes.split(','), print, P.internal).convert_all()
+                from lalaweave.project import Pack, Project, Shapes
+                P = Pack(a.convert, a.member, race=dict(women='0201', men='0101').get(a.clothes_for)); ch = {k: P.suggest(k) for k in P.options if not a.parts or k in a.parts.split(',')}
+                p = Project(a.convert, ch, Shapes(a.shapes.split(',') if a.shapes else ['Male'] if P.race == '0101' else bodies.SHAPES, P.race), print, P.internal).convert_all()
                 print(*p.auto, sep='\n')
                 print(p.export_pack(a.output))
         except BadZipFile:

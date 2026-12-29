@@ -4,9 +4,7 @@
 
 Die Bibliothek zeigt jede PMP-Datei in ZIP-Archiven einzeln an.
 
-**Lalaweave passt Outfits für weibliche Hyuran an FluxHD2 oder Otopop an und Otopop-Outfits an FluxHD2.**
-
-Eine Version für männliche Lalafell auf Basis der TBSE-Körper ist denkbar. Es gibt noch keine Zusage und keinen Veröffentlichungstermin.
+**Lalaweave passt Outfits für weibliche oder männliche Hyuran (TBSE) an FluxHD2 oder Otopop an und Otopop-Outfits an FluxHD2. Mit FluxHD2 für weibliche und männliche Lalafell.**
 
 [Website](https://rootcaster.github.io/Lalaweave/) · [Beta 13 herunterladen](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13) · [Quellcode der mehrsprachigen Website](docs/)
 
@@ -14,7 +12,7 @@ Linux · `./Lalaweave.sh`
 
 [English](README.md) · [Français](README.fr.md) · **Deutsch**
 
-Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche Hyuran** an den Lalafell-Körper **FluxHD2** oder **Otopop** an. Es liest ein Penumbra-Paket (`.pmp`) oder ein TexTools-Paket (`.ttmp2`), passt es an und erstellt ein neues Paket. Du brauchst weder Blender noch 3D-Kenntnisse.
+Lalaweave passt Final-Fantasy-XIV-Outfits für **weibliche oder männliche Hyuran (TBSE)** an den Lalafell-Körper **FluxHD2** oder **Otopop** an. Es liest ein Penumbra-Paket (`.pmp`) oder ein TexTools-Paket (`.ttmp2`), passt es an und erstellt ein neues Paket. Du brauchst weder Blender noch 3D-Kenntnisse.
 
 > [!WARNING]
 > **Dies ist eine Beta mit noch vielen Fehlern.**
@@ -43,7 +41,7 @@ Lalaweave enthält nichts davon. Es erkennt die Körper am Namen ihres Ordners i
 ## Ein Outfit umwandeln
 
 1. **Erster Start.** Prüfe die beiden Ordner, die Lalaweave gefunden hat (Penumbra-Mods und Spiel), und klicke auf **Vorbereiten**. Das ist nur einmal nötig.
-2. **Mod auswählen.** Klicke auf **Mod auswählen…** oder ziehe eine `.pmp`-Datei ins Fenster. Die empfohlenen Varianten sind schon ausgewählt.
+2. **Mod auswählen.** Klicke auf **Mod auswählen…** oder ziehe eine `.pmp`-Datei ins Fenster. Die empfohlenen Varianten sind schon ausgewählt. Wähle rechts den Lalafell: FluxHD2 weiblich oder männlich, oder Otopop.
 3. **Umwandeln.** Beim ersten Mal mit einem bestimmten Körper dauert es etwa eine Minute.
 4. **Vergleichen.** Links steht das Original, rechts dein Outfit.
 5. **Paket erstellen** und in Penumbra importieren. Wähle dieselbe Brustform wie in FluxHD2 (Vanilla, Middy oder Shini).
@@ -72,7 +70,8 @@ Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am 
 
 ## Grenzen
 
-- Nur Outfits für weibliche Hyuran, umgewandelt für FluxHD2 oder Otopop, und Otopop-Outfits für FluxHD2.
+- Nur Outfits für weibliche oder männliche Hyuran (TBSE und davon abgeleitete Körper), umgewandelt für FluxHD2 oder Otopop, und Otopop-Outfits für weibliche Lalafell mit FluxHD2.
+- Outfits für Männer sind neu und weniger erprobt als der Rest. FluxHD2 hat für Männer nur einen Oberkörper, und verwendet werden die Beine ohne Wölbung im Schritt. Oberteile nur für männliche Hochländer werden nicht gelesen.
 - Ohrringe werden nicht umgewandelt. Halsketten, Armbänder und Ringe schon, auch Jacken, die ein Mod auf einen dieser Plätze legt.
 - Die Vorschau kann einige Animationen des Spiels abspielen, lange Stoffe schwingen dort aber nicht mit. Prüfe das Ergebnis auch im Spiel.
 - Absatzschuhe brauchen eventuell Korrekturen von Hand.
@@ -80,7 +79,7 @@ Alles läuft auf deinem Computer. Keine deiner Dateien verlässt ihn. Einmal am 
 
 ## Fehlerbehebung
 
-- **„FluxHD2 ist … nicht installiert“** oder **„… kein weiblicher Hyuran-Körper“**: Prüfe, ob du den Ordner mit allen Penumbra-Mods gewählt hast und nicht einen einzelnen Mod.
+- **„FluxHD2 ist … nicht installiert“** oder **„Kein kompatibler Hyuran- oder Otopop-Körper gefunden“**: Prüfe, ob du den Ordner mit allen Penumbra-Mods gewählt hast und nicht einen einzelnen Mod.
 - **„Das ist nicht der Spielordner“**: Wähle den Ordner, der `game` und `boot` enthält.
 - **Das Outfit sieht im Spiel falsch aus**: Prüfe, ob die Brustform in beiden Mods gleich ist, und lass deinen Charakter neu zeichnen.
 - **Das AppImage startet nicht**: Es braucht ein Linux-System ab 2022 (glibc 2.35). Nimm sonst das Flatpak.

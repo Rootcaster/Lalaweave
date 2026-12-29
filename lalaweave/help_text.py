@@ -19,7 +19,9 @@ def guide():
         '<p>' + txt('The recommended choices are already made. You can simply click Convert.') + '</p>',
         '<h2>' + txt('After trying it in game') + '</h2>',
         '<p>' + txt('Did you see a problem in game? Go back to the home page and click <b>I saw a problem in game</b> next to your outfit. Everything resumes where you left off. The new pack gets another name: the old one is never replaced.') + '</p>',
-        '<p>' + txt('In Penumbra, choose the same chest shape as in FluxHD2 (Vanilla, Middy or Shini).') + '</p>',
+        '<p>' + txt('In Penumbra, choose the same chest shape as in FluxHD2 (Vanilla, Middy or Shini).') + ' ' + txt('FluxHD2 has a single chest for men.') + '</p>',
+        '<h2>' + txt('Outfits for men') + '</h2>',
+        '<p>' + txt('Outfits made for TBSE or a body derived from it (TBSE-X, TBSE-Q…) are read too. Before converting, choose a female or a male Lalafell: an outfit for women can go to a man, and the reverse.') + '</p>',
         '<h2>' + txt('Good to know') + '</h2>',
         '<p>' + txt('You can always <b>Undo</b>. Your corrections apply to all three chest shapes. Lalaweave never changes the original mod.') + '</p>',
     ])
@@ -30,7 +32,7 @@ def about():
 
 
 ABOUT = (
-    'Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.',
+    'Convert Hyur outfits, for women or for men (TBSE), to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.',
     'A 3D studio for fitting, adjusting and exporting outfits.',
     'Compare the original and the fitted garment, adjust individual pieces and save your work as a project.',
     'The program runs on your computer. Check the result in motion before using the exported outfit.',

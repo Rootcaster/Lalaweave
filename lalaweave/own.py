@@ -9,13 +9,14 @@ ZOOM = .06, 1.6       # height of the picture, closest and farthest
 TOOLS = {}; GROUPS = {}; BRUSHES = ()       # tools that only this program has, their group, and those that rub the fabric
 SHAPE_KEYS = False       # keep the spare vertices with which the game flattens a garment below another
 VIEW = .40, .95, 1.93       # 3D views: height of the centre, height of the picture, size of the original body compared with the new one
+VIEW_MEN = 2.08       # the same size, for the clothes made for men
 BRUSH = 2.       # Smooth Brush, first size in cm
 TIME = 20, 20       # seconds of a conversion, before any is known: always, and per size
 PALETTE = ('#15161e', '#222432', '#7357ac', None)       # window, fields, selection, outline of the boxes
 BONES = 'c0201', 'c1101'       # races whose skeletons carry the original and the new outfit, in the animations
 SAY = dict(       # sentences of the window that are not the same in every program
-    setup='Convert female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.',
-    mods_folder='<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe, Otopop)',
+    setup='Convert Hyur outfits, for women or for men (TBSE), to FluxHD2 or Otopop, and Otopop outfits to FluxHD2. Before you start, it has to read the bodies installed on your computer. This only happens once, and none of your files leave your computer.',
+    mods_folder='<b>Your Penumbra mod folder</b> (it must contain FluxHD2 and at least one of these bodies: Rue+, YAB+, Tre+, Bibo+, Neolithe, TBSE, Otopop)',
     read_bodies='Prepare',
     home='‹  Library',
     delete_pack='Delete the converted pack…',

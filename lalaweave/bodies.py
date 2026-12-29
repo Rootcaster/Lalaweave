@@ -52,6 +52,11 @@ def read_skin(raw_model, skin=r'b0001_(bibo|gen3|tbse|a|b|fluxhd_female)\.mtrl$'
     """Points, triangles, weights and UVs of the skin of a model."""
     ms, _ = mdl.read(raw_model); ms = [m for m in ms if m.vc and len(m.tris) and re.search(skin, m.mat)]
     if not ms: return None
+    return join(ms)
+
+
+def join(ms):
+    """One skin out of several meshes."""
     bone_names = sorted({b for m in ms for b in m.bones}); n = 0; T = []
     for m in ms: T.append(m.tris + n); n += m.vc
     return dict(P=np.concatenate([m.P for m in ms]), T=np.concatenate(T), W=np.concatenate([m.weights(bone_names) for m in ms]), bone_names=bone_names, UV=np.concatenate([m.UV for m in ms]))
@@ -108,6 +113,10 @@ def _neolithe_models(folder):
             for path, title in (models.get((slot, '0000')) or models.get((slot, '0279'), {})).items()]
 
 
+def flux_folder(mods):
+    mods = Path(mods); return next((d for d in (mods / '[IVCS] FluxHD2', *sorted(mods.glob('*FluxHD2*'))) if list(d.rglob('c1201e0000_top.mdl')) and list(d.rglob('c1201e0000_dwn.mdl'))), None) if mods.is_dir() else None
+
+
 def run_setup(mods, game_dir, say=print):
     """Copy what is needed from the bodies installed on the user's computer into app_data/. Nothing is shipped with the program."""
     given = bool(str(mods).strip()); mods = Path(mods); DATA.mkdir(parents=True, exist_ok=True); sqpack.ROOT = str(Path(game_dir) / 'game/sqpack/ffxiv') + '/'; sqpack._idx.clear()
@@ -118,7 +127,7 @@ def run_setup(mods, game_dir, say=print):
         if b is None: raise ValueError(txt('The game folder does not contain the expected skeletons.'))
         n, p, M = _skeleton(b); sk |= {r + '_n': n, r + '_p': p, r + '_M': M}
     np.savez(DATA / 'skeletons.npz', **sk); say(txt('Skeletons read from the game'))
-    flux = next((d for d in (mods / '[IVCS] FluxHD2', *sorted(mods.glob('*FluxHD2*'))) if list(d.rglob('c1201e0000_top.mdl')) and list(d.rglob('c1201e0000_dwn.mdl'))), None) if given and mods.is_dir() else None
+    flux = flux_folder(mods) if given else None
     if not flux: raise ValueError(txt('FluxHD2 is not installed in this Penumbra mod folder.'))
     every_file = [(f, '/' + f.relative_to(flux).as_posix().lower()) for f in flux.rglob('*.mdl')]
     def pick_one(*words, excluding=()):
@@ -153,6 +162,8 @@ def run_setup(mods, game_dir, say=print):
                 (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
             if family != 'YAB+' or any(name.startswith('dwn_YAB+') for name in current): break
+    from . import men
+    for_men = men.setup(mods, flux, say); current |= for_men; n += len(for_men)
     if not n:
         try:
             otopop.part('top', mods)
@@ -169,11 +180,14 @@ def run_setup(mods, game_dir, say=print):
 
 
 def ready(): return (DATA / 'ready.json').exists()
-def installed(): return {f.name.split('_')[1].rstrip('+').lower() for f in (DATA / 'sources').glob('top_*.npz')}
+def installed(): return {f.name.split('_')[1].rstrip('+').lower() for f in (DATA / 'sources').glob('top_*.npz') if '_TBSE' not in f.name}       # bodies for women
 
 
 class Catalogue:
-    def __init__(self): self.f = sorted((DATA / 'sources').glob('*.npz')); self.c = {}
+    def __init__(self, man=False):
+        """man: the bodies for men, the usual ones first, instead of the bodies for women."""
+        self.man = man; self.f = sorted(f for f in (DATA / 'sources').glob('*.npz') if ('_TBSE' in f.name) == man); self.c = {}
+        if man: self.f.sort(key=lambda f: f.name.split('_')[1] not in ('TBSE', 'TBSE-X'))
     def oto_source(self, slot):
         raw = otopop.part(slot).read_bytes()
         key = Path(f'{slot}_Otopop_{hashlib.md5(raw).hexdigest()}.mdl')
@@ -191,7 +205,7 @@ class Catalogue:
     def _game_reference(self, place):
         # Keep the vanilla mesh out of the installed catalogue. Its own cache
         # key prevents reusing this fit once a modded reference is installed.
-        key = DATA / 'game' / f'{place}_Game_c0201e0000.npz'
+        race = 'c0101' if self.man else 'c0201'; key = DATA / 'game' / f'{place}_Game_{race}e0000.npz'
         if key not in self.c:
             if not sqpack.ROOT:
                 game = config.guess_folders()[1]
@@ -199,7 +213,7 @@ class Catalogue:
                 sqpack.ROOT = str(Path(game) / 'game/sqpack/ffxiv') + '/'
                 sqpack._idx.clear()
             try:
-                raw = sqpack.read(f'chara/equipment/e0000/model/c0201e0000_{place}.mdl')
+                raw = sqpack.read(f'chara/equipment/e0000/model/{race}e0000_{place}.mdl')
                 data = read_skin(raw, r'b0001_a\.mtrl$') if raw else None
             except (OSError, ValueError, IndexError, struct.error):
                 return None
@@ -241,14 +255,17 @@ class Catalogue:
 
 
 # ---------- fitting
-def transforms():
-    d = np.load(DATA / 'skeletons.npz'); nh, nl = [list(map(str, d[r + '_n'])) for r in ('c0201', 'c1101')]
+def transforms(man=False):
+    """Skeletons of the original and of the new body. man: the original is made for men."""
+    d = np.load(DATA / 'skeletons.npz')
+    if man: h = np.load(DATA / 'skeleton_men.npz'); return list(map(str, h['n'])), list(h['p']), h['M'], list(map(str, d['c1101_n'])), d['c1101_M']
+    d = dict(d); nh, nl = [list(map(str, d[r + '_n'])) for r in ('c0201', 'c1101')]
     return nh, list(d['c0201_p']), d['c0201_M'], nl, d['c1101_M']
 
 
-def _by_bone(src, tgt):
+def _by_bone(src, tgt, man=False):
     """Roughly place the source body on the target, bone by bone (each with its own length and thickness)."""
-    nh, par, H, nl, L = transforms(); pos = lambda M: M[:, :3, 3]
+    nh, par, H, nl, L = transforms(man); pos = lambda M: M[:, :3, 3]
     act = ['j_kosi', 'j_sebo_a', 'j_sebo_b', 'j_sebo_c', 'j_kubi', 'j_kao', 'j_mune_l', 'j_mune_r'] + [b + c for c in ('_l', '_r') for b in ('j_sako', 'j_ude_a', 'j_ude_b', 'j_te', 'j_asi_a', 'j_asi_b', 'j_asi_c', 'j_asi_d', 'j_asi_e') + tuple(f'j_{d}_{k}' for d in ('oya', 'hito', 'naka', 'kusu', 'ko') for k in 'ab')]
     act = [a for a in act if a in nh and a in nl]; child_of = {'j_sebo_a': 'j_sebo_b', 'j_sebo_b': 'j_sebo_c', 'j_sebo_c': 'j_kubi', 'j_kubi': 'j_kao'}
     for c in ('_l', '_r'):
@@ -296,9 +313,9 @@ def _sample(P, G, step):
     k = np.concatenate([np.floor(P / step), G.argmax(1)[:, None]], 1).astype(np.int64); return np.sort(np.unique(k, axis=0, return_index=True)[1])
 
 
-def fit_bodies(src, tgt, say=lambda s: None, initial=None):
+def fit_bodies(src, tgt, say=lambda s: None, initial=None, man=False):
     """Anchor points (source, target): placed by bone, then gradually refitted to the target skin."""
-    Gs, Gc = regions(src['W'], src['bone_names']), regions(tgt['W'], tgt['bone_names']); X0 = _by_bone(src, tgt) if initial is None else initial; w = geo.weld_vertices(src['P']); N0 = geo.normals_of(src['P'], src['T'], w)
+    Gs, Gc = regions(src['W'], src['bone_names']), regions(tgt['W'], tgt['bone_names']); X0 = _by_bone(src, tgt, man) if initial is None else initial; w = geo.weld_vertices(src['P']); N0 = geo.normals_of(src['P'], src['T'], w)
     fine = Gs[:, 5:].max(1) > .5; i1 = _sample(src['P'], Gs, .021); i2 = _sample(src['P'], Gs, .009); i = np.unique(np.concatenate([i1[~fine[i1]], i2[fine[i2]]]))
     Y, X, G = src['P'][i], X0[i], Gs[i]; S = geo.Surface(tgt['P'], tgt['T'], Gc, .035)
     A = ((G @ G.T) ** 2).astype('f4'); D = geo.d2(Y, Y); sf = np.where(G[:, 5:].max(1) > .5, .35, 1.); SF = np.minimum(sf[:, None], sf[None]).astype('f4')
@@ -344,12 +361,12 @@ class Field:
 def target_part(shape_name, slot):
     if shape_name == 'Otopop':
         return otopop.part(slot)
-    return DATA / 'target' / (f'top_{shape_name}.mdl' if slot == 'top' else slot + '.mdl')
+    return DATA / 'target' / (f'{slot}_{shape_name}.mdl' if slot == 'top' or shape_name == 'Male' else slot + '.mdl')
 
 
 def target_skin(shape_name, slot):
     raw = target_part(shape_name, slot).read_bytes()
-    return read_skin(raw, otopop.SKIN if shape_name == 'Otopop' else 'fluxhd_female')
+    return read_skin(raw, otopop.SKIN if shape_name == 'Otopop' else r'fluxhd_male\.mtrl$' if shape_name == 'Male' else 'fluxhd_female')
 
 
 def target(shape_name):
@@ -361,15 +378,15 @@ def landmarks(cat, choice, shape_name, say=lambda s: None):
     tgt = target(shape_name)
     h = hashlib.md5(('3' + '|'.join(choice[p].name for p in PLACES) + shape_name).encode())
     # Other shapes start from the Middy fit, so both targets affect the result.
-    for mesh in ([tgt] if shape_name in ('Middy', 'Otopop') else [tgt, target('Middy')]):
+    for mesh in ([tgt] if shape_name in ('Middy', 'Otopop', 'Male') else [tgt, target('Middy')]):
         for key in ('P', 'T'):
             h.update(mesh[key].tobytes())
     f = DATA / 'fits' / (h.hexdigest()[:16] + '.npz')
     if not f.exists():
         f.parent.mkdir(exist_ok=True); src = merge([cat.read_data(choice[p]) for p in PLACES]); dep = None
         if '_Otopop_' in choice['top'].name: dep = src['P'].copy()
-        if shape_name not in ('Middy', 'Otopop'): dep = Field(landmarks(cat, choice, 'Middy', say))(src['P'], regions(src['W'], src['bone_names']))
-        r = fit_bodies(src, tgt, say, dep)
+        if shape_name not in ('Middy', 'Otopop', 'Male'): dep = Field(landmarks(cat, choice, 'Middy', say))(src['P'], regions(src['W'], src['bone_names']))
+        r = fit_bodies(src, tgt, say, dep, *([True] if '_TBSE' in choice['top'].name else []))
         config.write_whole(f, lambda stream: np.savez(stream, **r))
     return dict(np.load(f))
 
@@ -388,7 +405,7 @@ def _closest(P, Q): d = geo.d2(Q, P); j = d.argmin(1); return j, d[np.arange(len
 
 class FootPose(dict):
     """Rotations by joint and side. Only a recovered pose needs the extra shoe fit."""
-    mirrored = False
+    mirrored = False; man = False       # man: foot of a body for men
 
 
 def foot_pose(model, skin):
@@ -421,7 +438,7 @@ def _fit_pose(model, skin, i, j, ok):
 
 def pose_foot(p, pose, Q, lala=False):
     """Apply the pose to points close to foot p."""
-    nh, _, H, nl, L = transforms(); b = _toe(p); k = _nearest(p['P'], Q); w = np.clip(b[k], 0, 1)[:, None]; r = np.zeros_like(Q); g = (Q[:, 0] > 0).astype(int)
+    nh, _, H, nl, L = transforms(getattr(pose, 'man', False)); b = _toe(p); k = _nearest(p['P'], Q); w = np.clip(b[k], 0, 1)[:, None]; r = np.zeros_like(Q); g = (Q[:, 0] > 0).astype(int)
     for c in (0, 1):
         m = g == c; cc = 'l' if c else 'r'
         def t(what, bone_names):

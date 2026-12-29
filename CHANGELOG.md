@@ -10,6 +10,9 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ### Added
 
+- Outfits for men: mods made for TBSE, or a body derived from it (TBSE-X, TBSE-Q…), can be converted.
+- FluxHD2 for male Lalafell. Any Hyur outfit, for women or for men, can go to a female or a male Lalafell. If a mod holds clothes for both, choose which ones to convert.
+- The bodies for men are read the first time they are needed: preparing the bodies again is not necessary.
 - History, on the left of the workshop: click a step to go back to it, or to restore it.
 - “Reuse values”: a tool can start from the values of its last correction on the same part.
 

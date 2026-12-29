@@ -14,7 +14,7 @@ function register(el,values,attr){
 }
 for(const [selector,values] of Object.entries(translations)) register($(selector),values)
 document.querySelectorAll('details summary,details p').forEach((el,i)=>register(el,faq[i]))
-register($('meta[name="description"]'),['Tailor female Hyur outfits to your female Lalafell using FluxHD2. Explore Lalaweave for Windows and Linux and learn how to convert PMP files.','Passe Outfits für weibliche Hyuran an deine weibliche Lalafell mit FluxHD2 an. Entdecke Lalaweave für Windows und Linux und lerne, PMP-Dateien zu konvertieren.'],'content')
+register($('meta[name="description"]'),['Tailor Hyur outfits, for women or for men (TBSE), to your Lalafell using FluxHD2. Explore Lalaweave for Windows and Linux and learn how to convert PMP files.','Passe Outfits für weibliche oder männliche Hyuran (TBSE) an deinen Lalafell mit FluxHD2 an. Entdecke Lalaweave für Windows und Linux und lerne, PMP-Dateien zu konvertieren.'],'content')
 register($('#language'),['Language','Sprache'],'aria-label')
 register($('#atelier'),['Lalaweave screenshots','Lalaweave-Screenshots'],'aria-label')
 for(const id of ['#photo','#zoom']) register($(id),['Enlarge screenshot','Screenshot vergrößern'],'aria-label')

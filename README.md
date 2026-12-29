@@ -4,9 +4,7 @@
 
 The library lists each PMP inside ZIP archives separately.
 
-**Lalaweave converts female Hyur outfits to FluxHD2 or Otopop, and Otopop outfits to FluxHD2.**
-
-A future version for male Lalafell based on TBSE bodies is possible. No plans or release date have been confirmed.
+**Lalaweave converts Hyur outfits, for women or for men (TBSE), to FluxHD2 or Otopop, and Otopop outfits to FluxHD2. With FluxHD2, for female and male Lalafell.**
 
 [Website](https://rootcaster.github.io/Lalaweave/) · [Download beta 13](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13) · [Multilingual website sources](docs/)
 
@@ -14,7 +12,7 @@ Linux · `./Lalaweave.sh`
 
 **English** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
-Lalaweave fits Final Fantasy XIV outfits made for **female Hyur** onto the **FluxHD2** or **Otopop** Lalafell body. It reads a Penumbra pack (`.pmp`) or a TexTools pack (`.ttmp2`), adapts it, and creates a new pack. You do not need Blender or any 3D knowledge.
+Lalaweave fits Final Fantasy XIV outfits made for **Hyur, women or men (TBSE),** onto the **FluxHD2** or **Otopop** Lalafell body. It reads a Penumbra pack (`.pmp`) or a TexTools pack (`.ttmp2`), adapts it, and creates a new pack. You do not need Blender or any 3D knowledge.
 
 > [!WARNING]
 > **This is a beta, and it still has many bugs.**
@@ -43,7 +41,7 @@ Lalaweave contains none of these. It recognises them by the name of their folder
 ## Convert an outfit
 
 1. **First start.** Check the two folders Lalaweave found (Penumbra mods and the game), then click **Prepare**. This happens only once.
-2. **Choose a mod.** Click **Choose a mod…** or drop a `.pmp` file into the window. The recommended variants are already selected.
+2. **Choose a mod.** Click **Choose a mod…** or drop a `.pmp` file into the window. The recommended variants are already selected. On the right, choose the Lalafell: female or male FluxHD2, or Otopop.
 3. **Convert.** The first time with a given body takes about a minute.
 4. **Compare.** The original is on the left, your outfit on the right.
 5. **Create the pack** and import it into Penumbra. Choose the same chest shape as in FluxHD2 (Vanilla, Middy or Shini).
@@ -72,7 +70,8 @@ Everything runs on your computer. None of your files leave it. Once a day, Lalaw
 
 ## Limits
 
-- Only outfits for female Hyur, towards FluxHD2 or Otopop, and Otopop outfits towards FluxHD2.
+- Only outfits for Hyur women or men (TBSE and the bodies derived from it), towards FluxHD2 or Otopop, and Otopop outfits towards FluxHD2 for women.
+- Outfits for men are new, and less tried than the others. FluxHD2 has a single chest for men, and its legs are the ones without relief at the crotch. Tops made only for Highlander men are not read.
 - Earrings are not converted. Necklaces, bracelets and rings are, including jackets that a mod puts in one of these slots.
 - The preview can play some of the game’s animations, but long fabrics do not swing there. Check the result in game too.
 - High heels may need corrections by hand.
@@ -80,7 +79,7 @@ Everything runs on your computer. None of your files leave it. Once a day, Lalaw
 
 ## Troubleshooting
 
-- **“FluxHD2 is not installed”** or **“No female Hyur body”**: check that you chose the folder that contains all your Penumbra mods, not a single mod.
+- **“FluxHD2 is not installed”** or **“No compatible Hyur or Otopop body was found”**: check that you chose the folder that contains all your Penumbra mods, not a single mod.
 - **“This is not the game folder”**: choose the folder that contains `game` and `boot`.
 - **The outfit looks wrong in game**: check that the chest shape is the same in both mods, then redraw your character.
 - **The AppImage does not start**: it needs a Linux system from 2022 or later (glibc 2.35). Otherwise use the Flatpak.

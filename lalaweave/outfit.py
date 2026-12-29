@@ -2,7 +2,7 @@
 import re
 import numpy as np
 from .drape import drape, finish
-from . import bodies, geo, mdl
+from . import bodies, geo, mdl, men
 from .bodies import JEWELS, PLACES, SHAPES
 from .language import txt
 SKIN = re.compile(r'b0001_', re.I)
@@ -82,7 +82,7 @@ def _fit_shoe(p, X, S):
 class Outfit:
     """Everything that depends on the pack and the chosen variants, before any edit."""
     def __init__(self, pack, choice, say=lambda x: None):
-        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; cat = bodies.Catalogue(); family = pack.region_of(self.choice)
+        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; self.man = getattr(pack, 'race', men.WOMAN) == men.MAN; cat = bodies.Catalogue(self.man) if self.man else bodies.Catalogue(); family = pack.region_of(self.choice)
         for pl in PLACES + JEWELS:
             if pl not in self.choice: continue
             b = pack.raw_model(pack.options[pl][self.choice[pl]]); ms, info = mdl.read(b); self.raw_models[pl] = (ms, info); self.skins[pl] = bodies.read_skin(b, r'b0001_(?!.*(pube|finger|claw|pierc|nail|bra)).*\.mtrl$')
@@ -106,10 +106,11 @@ class Outfit:
                               source, unused=pl not in self.choice,
                               hips=pack.combined_hips(self.choice) if pl == 'dwn' and source == 'Neolithe' else None)
             self.bodies[pl] = f
-            if pl == 'top' and family is None: family = f.name.split('_')[1]
+            if pl == 'top' and (family is None or self.man and e is not None and e < .001): family = f.name.split('_')[1]
             if e is not None: notes.append((pl, cat.title(f), e))
         self.recognised = notes; say(txt('Body recognised: {bodies}', bodies=', '.join(sorted({n.split(' · ')[0] for _, n, _ in notes}))) if notes else txt('Assumed body: {bodies}', bodies=family or 'Rue+')); self.cat = cat; src = [cat.read_data(self.bodies[p]) for p in PLACES]
         self.pose = bodies.foot_pose(src[3], self.skins['sho']) if self.skins.get('sho') is not None else None
+        if self.pose and self.man: self.pose.man = True
         if self.pose: say(txt('High heels: the foot is arched as in the mod')); src[3] = dict(src[3], P=bodies.pose_foot(src[3], self.pose, src[3]['P']))
         self.src = bodies.merge(src); self.src_view = bodies.merge([self.skins[pl] if pl in self.choice else c for c, pl in zip(src, PLACES) if not (pl in self.choice and self.skins.get(pl) is None)] or src)       # displayed as the original: the skin of the mod itself, the reference body would poke through its fabric
         self.Ssrc = geo.Surface(self.src['P'], self.src['T'], bodies.neighbour_regions(bodies.regions(self.src['W'], self.src['bone_names']))); self.placeholders = {}; self.targets = {}; self.J = {}; self.say = say; self.tick = getattr(say, 'tick', lambda: None)       # tick: lets the user cancel
@@ -292,7 +293,16 @@ class Outfit:
                 finish(X[q], p, shape_name, skin["P"], margin)
                 if p.place == 'sho' and self.pose and self.pose.mirrored:
                     _fit_shoe(p, X[q], self.foot_surface)
-        return {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
+        result = {p.id: X[self.tr[p.id]].copy() for p in self.part_list}
+        if self.man or shape_name == men.SHAPE:       # the two bodies differ more: the layers can push a tight panel back under the skin
+            from .tools import clear_skin
+            for p in self.part_list:
+                if movable[self.tr[p.id].start] and p.place in PLACES and self._skin_share(p, result[p.id], S) > .006: clear_skin(self, shape_name, result, [p.id], margin=.002, rounds=10)
+        return result
+
+    def _skin_share(self, p, x, S):
+        """Share of a part that went under the skin."""
+        e, _, j = S.signed_distance(x[p.T].mean(1), lambda a, b: (p.G[p.T[a, 0]] * S.G[b]).sum(1) > .15, True); return float(p.area[(j >= 0) & (e < -.0003) & (self.e[self.tr[p.id]][p.T] > -.0002).all(1)].sum() / max(p.area.sum(), 1e-9))
 
     def cover_ankles(self, X, movable, shape_name):
         """Trousers that come without leg skin must still cover the top of the foot, as in the original: otherwise there is a gap at the ankle."""

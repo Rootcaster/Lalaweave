@@ -2,13 +2,13 @@
 <component type="desktop-application">
   <id>io.github.rootcaster.Lalaweave</id>
   <name>Lalaweave</name>
-  <summary>Adapt outfits for female Lalafell with FluxHD2 or Otopop</summary>
-  <summary xml:lang="fr">Adapte des tenues à ta Lalafelle avec FluxHD2 ou Otopop</summary>
-  <summary xml:lang="de">Passt FFXIV-Outfits an weibliche Lalafell mit FluxHD2 oder Otopop an</summary>
+  <summary>Adapt outfits for Lalafell with FluxHD2 or Otopop</summary>
+  <summary xml:lang="fr">Adapte des tenues à ton Lalafell avec FluxHD2 ou Otopop</summary>
+  <summary xml:lang="de">Passt FFXIV-Outfits an Lalafell mit FluxHD2 oder Otopop an</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <developer id="io.github.rootcaster"><name>RootCaster</name></developer>
-  <description><p>Converts Penumbra outfits made for female Hyur to female Lalafell using FluxHD2 or Otopop, with a preview and manual adjustments. Still in development.</p></description>
+  <description><p>Converts Penumbra outfits made for Hyur women or men (TBSE) to Lalafell using FluxHD2 or Otopop, with a preview and manual adjustments. Still in development.</p></description>
   <launchable type="desktop-id">io.github.rootcaster.Lalaweave.desktop</launchable>
   <content_rating type="oars-1.1"/>
   <releases>

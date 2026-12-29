@@ -4,9 +4,7 @@
 
 La bibliothèque affiche chaque PMP des archives ZIP séparément.
 
-**Lalaweave adapte les tenues Hyur féminin à FluxHD2 ou Otopop, et les tenues Otopop à FluxHD2.**
-
-Une version masculine basée sur les corps TBSE reste envisageable. Rien n’est encore confirmé et aucune date n’est annoncée.
+**Lalaweave adapte les tenues Hyur, féminines ou masculines (TBSE), à FluxHD2 ou Otopop, et les tenues Otopop à FluxHD2. Avec FluxHD2, pour Lalafelle et Lalafell homme.**
 
 [Site officiel](https://rootcaster.github.io/Lalaweave/) · [Télécharger la bêta 13](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.13) · [Sources du site multilingue](docs/)
 
@@ -14,7 +12,7 @@ Linux · `./Lalaweave.sh`
 
 [English](README.md) · **Français** · [Deutsch](README.de.md)
 
-Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur féminin** à **ta Lalafelle avec FluxHD2 ou Otopop**. Il lit un pack Penumbra (`.pmp`) ou TexTools (`.ttmp2`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
+Lalaweave adapte les tenues de Final Fantasy XIV faites pour **Hyur, femme ou homme (TBSE),** à **ton Lalafell avec FluxHD2 ou Otopop**. Il lit un pack Penumbra (`.pmp`) ou TexTools (`.ttmp2`), l’adapte et crée un nouveau pack. Pas besoin de Blender ni de connaissances en 3D.
 
 > [!WARNING]
 > **C’est une bêta, et il reste beaucoup de bugs.**
@@ -43,7 +41,7 @@ Lalaweave ne contient aucun de ces fichiers. Il les reconnaît au nom de leur do
 ## Convertir une tenue
 
 1. **Premier lancement.** Vérifie les deux dossiers trouvés par Lalaweave (mods Penumbra et jeu), puis clique sur **Préparer**. Cela n’arrive qu’une fois.
-2. **Choisir un mod.** Clique sur **Choisir un mod…** ou dépose un fichier `.pmp` dans la fenêtre. Les variantes conseillées sont déjà choisies.
+2. **Choisir un mod.** Clique sur **Choisir un mod…** ou dépose un fichier `.pmp` dans la fenêtre. Les variantes conseillées sont déjà choisies. À droite, choisis le Lalafell : FluxHD2 femme ou homme, ou Otopop.
 3. **Convertir.** La première fois avec un corps donné, il faut environ une minute.
 4. **Comparer.** L’original est à gauche, ta tenue à droite.
 5. **Créer le pack** et l’importer dans Penumbra. Choisis la même forme de poitrine que dans FluxHD2 (Vanilla, Middy ou Shini).
@@ -63,16 +61,17 @@ Si plusieurs versions du haut sont disponibles, garde le choix conseillé ou sé
 ## Comment ça marche
 
 1. **Reconnaître le corps.** La peau contenue dans la tenue est comparée aux corps que tu as installés.
-2. **Faire correspondre les deux corps.** Chaque point du corps Hyur reçoit son équivalent sur le corps de ta Lalafelle.
+2. **Faire correspondre les deux corps.** Chaque point du corps Hyur reçoit son équivalent sur le corps du Lalafell.
 3. **Déplacer le tissu.** Le tissu près du corps suit le corps. Le tissu ample, comme une jupe, garde son tombé. Les bijoux et les boucles restent rigides.
-4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps de ta Lalafelle.
+4. **Transférer les mouvements.** Le tissu reçoit les poids d’os du corps du Lalafell.
 5. **Écrire un nouveau pack.** Le mod d’origine n’est jamais modifié, et un pack existant n’est jamais écrasé.
 
 Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois par jour, Lalaweave demande à GitHub s’il existe une nouvelle version : tu peux le désactiver dans les réglages. Le Flatpak n’a pas accès à internet, il ne le demande donc jamais.
 
 ## Limites
 
-- Uniquement les tenues pour Hyur féminin, vers FluxHD2 ou Otopop, et les tenues Otopop vers FluxHD2.
+- Uniquement les tenues pour Hyur, femme ou homme (TBSE et les corps dérivés), vers FluxHD2 ou Otopop, et les tenues Otopop vers FluxHD2 pour Lalafelle.
+- Les tenues d’homme sont une nouveauté, moins essayée que le reste. FluxHD2 n’a qu’un torse pour les hommes, et ses jambes sont celles sans relief à l’entrejambe. Les hauts faits seulement pour Hyurgoth homme ne sont pas lus.
 - Les boucles d’oreilles ne sont pas converties. Les colliers, bracelets et bagues le sont, y compris les vestes qu’un mod range à un de ces emplacements.
 - L’aperçu peut jouer des animations du jeu, mais les tissus longs n’y balancent pas. Vérifie aussi le résultat en jeu.
 - Les chaussures à talons peuvent demander des corrections à la main.
@@ -80,9 +79,9 @@ Tout se passe sur ton ordinateur. Aucun de tes fichiers n’en sort. Une fois pa
 
 ## Dépannage
 
-- **« FluxHD2 n’est pas installé »** ou **« Aucun corps Hyur féminin »** : vérifie que tu as choisi le dossier qui contient tous tes mods Penumbra, et pas un seul mod.
+- **« FluxHD2 n’est pas installé »** ou **« Aucun corps Hyur ou Otopop compatible trouvé »** : vérifie que tu as choisi le dossier qui contient tous tes mods Penumbra, et pas un seul mod.
 - **« Ce dossier n’est pas celui du jeu »** : choisis le dossier qui contient `game` et `boot`.
-- **La tenue s’affiche mal en jeu** : vérifie que la forme de poitrine est la même dans les deux mods, puis redessine ta Lalafelle.
+- **La tenue s’affiche mal en jeu** : vérifie que la forme de poitrine est la même dans les deux mods, puis redessine ton personnage.
 - **L’AppImage ne démarre pas** : il faut un système Linux de 2022 ou plus récent (glibc 2.35). Sinon, prends le Flatpak.
 
 <details>

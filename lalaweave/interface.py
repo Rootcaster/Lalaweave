@@ -3,7 +3,11 @@ from .window import *
 from .from_mod import *
 from .by_size import *
 from .bodies import SHAPES
-from .pack import archive_entries
+from .pack import archive_entries, Pack
+from .project import Shapes
+from . import men
+
+FOR = {men.WOMAN: 'Women', men.MAN: 'Men'}; WOMEN, MEN, OTOPOP = 'women', 'men', 'Otopop'       # whose clothes these are, and the bodies to convert to
 
 
 class MainWindow(BySize, FromMod, Window):
@@ -78,7 +82,7 @@ class MainWindow(BySize, FromMod, Window):
     def _build_goal(self):
         self.c_shapes = {f: QCheckBox(f) for f in menu_order(SHAPES)}; [c.setChecked(True) for c in self.c_shapes.values()]
         self.destination = QComboBox()
-        self.destination.addItems(['FluxHD2', 'Otopop'])
+        for name, key in ((txt('FluxHD2, female Lalafell'), WOMEN), (txt('FluxHD2, male Lalafell'), MEN), ('Otopop', OTOPOP)): self.destination.addItem(name, key)
         self.hint = label(txt('Select the variants to include in your PMP.'), 's')
         shapes = page(column(label(txt('02    /    BODY SHAPES'),'eyebrow'),
             self.destination, *self.c_shapes.values(),
@@ -93,31 +97,38 @@ class MainWindow(BySize, FromMod, Window):
         return shapes
 
     def fill_goal(self):
-        self.destination.setCurrentIndex(0)
+        self.destination.setCurrentIndex(self.destination.findData(MEN if self.made_for() == men.MAN else WOMEN))
         self.destination.setEnabled(not getattr(self.pack, 'is_oto', False))
         self.check_shapes()
 
     def check_shapes(self):
-        oto = self.destination.currentText() == 'Otopop'
+        to = self.destination.currentData(); single = to != WOMEN
         for check in self.c_shapes.values():
-            check.setVisible(not oto)
+            check.setVisible(not single)
         self.hint.setText(txt('Otopop source → FluxHD2') if getattr(getattr(self, 'pack', None), 'is_oto', False)
-                          else txt('Uses the default Otopop shape.') if oto
+                          else txt('Uses the default Otopop shape.') if to == OTOPOP
+                          else txt('FluxHD2 has a single chest for men.') if to == MEN
                           else txt('Select the variants to include in your PMP.'))
-        enabled = oto or any(check.isChecked() for check in self.c_shapes.values())
+        enabled = single or any(check.isChecked() for check in self.c_shapes.values())
         self.convert_action.setEnabled(enabled)
 
     def goal(self):
-        if self.destination.currentText() == 'Otopop':
-            return ['Otopop']
-        return [f for f in SHAPES if self.c_shapes[f].isChecked()] or ['Middy']
+        to = self.destination.currentData()
+        return Shapes(['Otopop'] if to == OTOPOP else [men.SHAPE] if to == MEN else [f for f in SHAPES if self.c_shapes[f].isChecked()] or ['Middy'], self.made_for())
+    def made_for(self, pack=None): return getattr(pack or getattr(self, 'pack', None), 'race', men.WOMAN)       # women or men
+    def show_bases(self):
+        p = self.pack
+        if len(getattr(p, 'races', ())) < 2: return
+        c = QComboBox(); [c.addItem(txt(FOR[r]), r) for r in p.races]; c.setCurrentIndex(p.races.index(p.race)); c.setMinimumWidth(360); l = label('Clothes for', folded=False); l.setMinimumWidth(130); self.g_choices.insertLayout(0, row(l, c, None)); self.c_race = c
+        c.activated.connect(lambda i: p.races[i] != self.pack.race and self.run_job(lambda d: self._for_race(p, p.races[i]), self.show_choices, 'Reading the mod', lambda m, d: (c.setCurrentIndex(p.races.index(p.race)), self.show_error(m, d))))
+    def _for_race(self, p, race): q = Pack(p.pack_path, p.internal, race=race); [q.garments(k) for k in q.options]; return q
     def _build_sizes(self): self.c_shape = QComboBox(); self.l_shape = label('Shape shown', folded=False); return [(self.l_shape, self.c_shape)]
     def size_names(self, p): return [p.shape_list]
     def shape_name(self): return self.c_shape.currentText() or self.p.shape_list[0]
     def body_name(self): return 'Otopop' if 'Otopop' in self.p.shape_list else 'FluxHD2'
 
     def show_outfit(self, p, message=None):
-        self.v1.k = 1. if p.pack.is_oto else own.VIEW[2]
+        self.v1.k = 1. if p.pack.is_oto else own.VIEW_MEN if self.made_for(p.pack) == men.MAN else own.VIEW[2]
         self.one_size = False
         return Window.show_outfit(self, p, message)
 
@@ -172,7 +183,7 @@ class MainWindow(BySize, FromMod, Window):
                                         make_button('Apply', lambda: self.do_edit(operation()), True)))
 
     def skeletons(self):
-        return (own.BONES[1], own.BONES[1]) if self.p.pack.is_oto else own.BONES
+        return (own.BONES[1], own.BONES[1]) if self.p.pack.is_oto else (f'c{self.made_for(self.p.pack)}', own.BONES[1])
 
 
 def main(file_path=None, lang=None): return run(MainWindow, file_path, lang)
