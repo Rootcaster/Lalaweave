@@ -6,6 +6,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [1.0.0-beta.17] - 2026-12-30
+
+### Fixed
+
+- On Linux, the window stayed black under Wayland with an NVIDIA graphics card: the program now asks for desktop OpenGL, not OpenGL ES.
+- On Linux, when the graphics driver refuses OpenGL 3.3, the program tries OpenGL 3.0, X11, then software drawing. If nothing works, a message says so.
+
 ## [1.0.0-beta.16] - 2026-12-30
 
 ### Fixed
@@ -186,7 +193,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - First public version: female Hyur outfits to female Lalafell using FluxHD2.
 - Library, 3D comparison, corrections and PMP export.
 
-[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.16...HEAD
+[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.17...HEAD
+[1.0.0-beta.17]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.17
 [1.0.0-beta.16]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.16
 [1.0.0-beta.15]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.15
 [1.0.0-beta.14]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.14
