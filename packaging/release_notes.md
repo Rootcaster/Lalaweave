@@ -1,43 +1,43 @@
-# Patch notes · 1.0.0-beta.15
+# Patch notes · 1.0.0-beta.16
 
 ## English
 
 **This is a beta, and it still has many bugs.**
 
-- **Mods installed in Penumbra.** Open them from the first page, choose a mod folder, or drop it into the window. The installed mod is never changed, and your pack is saved elsewhere.
-- **TexTools mods.** `.ttmp` files, and TexTools packs inside a `.zip`, now open too.
-- **Projects open faster.** An outfit you already converted opens without converting it again. The first time after this update still takes the usual time.
-- **Hidden pieces.** Pieces that the author hides, and shapes that adapt to other garments, are now kept in the pack. Export your pack again to get them.
-- **Mods with checkboxes.** When a box of the mod brings the converted garment, the garment is now always there with its textures, and that box is gone.
-- **Faster corrections.** After a correction, the window no longer waits for the skin: it appears first, then becomes exact.
-- **Game files.** A few garments of the game could not be read and used a lot of memory. Fixed.
-- **Changing the language** saves your project first, then opens it again.
+- **Mods with combined boxes.** Exporting a mod that has a “Combining” group stopped with an error. It works again, and its boxes are kept.
+- **Otopop.** In a mod made for several Lalafell bodies, only the Otopop garments are offered. Those for the body of the game were recommended by mistake.
+- **Preparing the bodies.** Parts missing from the first folder of a body, feet for example, are taken from its other folders. The conversion stopped with “Missing Hyur reference”.
+- **Animated preview.** Leaving the page during an animation no longer leaves the outfit frozen in its last pose.
+- **Brushes on a moving outfit.** They now act on the point under the mouse, and the light on a previewed part no longer turns.
+- **Skin after a correction.** It is always brought up to date, even when you leave the page early.
+- **Reading mods.** Some models stopped the program with “index … is out of bounds”. They now open.
+- **Memory.** A very dense garment takes less of it, with the same result.
 
 ## Français
 
 **C’est une bêta, et il reste beaucoup de bugs.**
 
-- **Mods installés dans Penumbra.** Ouvre-les depuis l’accueil, choisis un dossier de mod ou dépose-le dans la fenêtre. Le mod installé n’est jamais modifié, et ton pack est enregistré ailleurs.
-- **Mods TexTools.** Les fichiers `.ttmp`, et les packs TexTools dans un `.zip`, s’ouvrent aussi.
-- **Projets plus rapides à ouvrir.** Une tenue déjà convertie s’ouvre sans nouvelle conversion. La première ouverture après cette mise à jour prend encore le temps habituel.
-- **Morceaux cachés.** Les morceaux que l’auteur cache et les formes qui s’adaptent aux autres vêtements sont maintenant gardés dans le pack. Exporte-le de nouveau pour en profiter.
-- **Mods à cases à cocher.** Quand une case du mod apporte le vêtement converti, le vêtement est maintenant toujours là avec ses textures, et cette case disparaît.
-- **Retouches plus rapides.** Après une retouche, la fenêtre n’attend plus la peau : elle s’affiche d’abord, puis devient exacte.
-- **Fichiers du jeu.** Quelques vêtements du jeu ne pouvaient pas être lus et prenaient beaucoup de mémoire. Corrigé.
-- **Changer de langue** enregistre d’abord ton projet, puis le rouvre.
+- **Mods à cases combinées.** L’export d’un mod avec un groupe « Combining » s’arrêtait sur une erreur. Il fonctionne de nouveau, et les cases sont gardées.
+- **Otopop.** Dans un mod fait pour plusieurs corps de Lalafell, seuls les vêtements Otopop sont proposés. Ceux du corps Vanilla étaient recommandés par erreur.
+- **Préparation des corps.** Les parties absentes du premier dossier d’un corps, les pieds par exemple, sont prises dans ses autres dossiers. La conversion s’arrêtait sur « Missing Hyur reference ».
+- **Aperçu animé.** Quitter la page pendant une animation ne laisse plus la tenue figée dans sa dernière pose.
+- **Pinceaux sur une tenue en mouvement.** Ils agissent maintenant sur le point placé sous la souris, et la lumière d’une pièce en aperçu ne tourne plus.
+- **Peau après une retouche.** Elle est toujours mise à jour, même si tu quittes la page trop tôt.
+- **Lecture des mods.** Certains modèles arrêtaient le programme avec « index … is out of bounds ». Ils s’ouvrent maintenant.
+- **Mémoire.** Un vêtement très dense en prend moins, avec le même résultat.
 
 ## Deutsch
 
 **Dies ist eine Beta mit noch vielen Fehlern.**
 
-- **In Penumbra installierte Mods.** Öffne sie von der Startseite, wähle einen Mod-Ordner oder zieh ihn ins Fenster. Der installierte Mod wird nie verändert, und dein Paket wird woanders gespeichert.
-- **TexTools-Mods.** `.ttmp`-Dateien und TexTools-Pakete in einer `.zip` lassen sich jetzt auch öffnen.
-- **Projekte öffnen schneller.** Ein bereits umgewandeltes Outfit öffnet sich ohne neue Umwandlung. Beim ersten Mal nach diesem Update dauert es noch wie gewohnt.
-- **Ausgeblendete Teile.** Teile, die der Autor ausblendet, und Formen, die sich anderer Kleidung anpassen, bleiben jetzt im Paket. Exportiere es dafür neu.
-- **Mods mit Kontrollkästchen.** Wenn ein Kästchen des Mods das umgewandelte Kleidungsstück mitbringt, ist es jetzt immer mit seinen Texturen dabei, und dieses Kästchen entfällt.
-- **Schnellere Korrekturen.** Nach einer Korrektur wartet das Fenster nicht mehr auf die Haut: Sie erscheint zuerst und wird danach genau.
-- **Spieldateien.** Einige Kleidungsstücke des Spiels ließen sich nicht lesen und brauchten viel Speicher. Behoben.
-- **Sprache wechseln** speichert zuerst dein Projekt und öffnet es danach wieder.
+- **Mods mit kombinierten Kästchen.** Der Export eines Mods mit einer „Combining“-Gruppe brach mit einem Fehler ab. Er funktioniert wieder, und die Kästchen bleiben erhalten.
+- **Otopop.** Bei einem Mod für mehrere Lalafell-Körper werden nur die Otopop-Teile angeboten. Die für den Körper des Spiels wurden fälschlich empfohlen.
+- **Körper vorbereiten.** Teile, die im ersten Ordner eines Körpers fehlen, zum Beispiel die Füße, kommen aus seinen anderen Ordnern. Die Umwandlung brach mit „Missing Hyur reference“ ab.
+- **Animierte Vorschau.** Wenn du die Seite während einer Animation verlässt, bleibt das Outfit nicht mehr in der letzten Pose stehen.
+- **Pinsel auf einem bewegten Outfit.** Sie wirken jetzt auf den Punkt unter der Maus, und das Licht auf einem Teil in der Vorschau dreht sich nicht mehr.
+- **Haut nach einer Korrektur.** Sie wird immer aktualisiert, auch wenn du die Seite früh verlässt.
+- **Mods lesen.** Manche Modelle stoppten das Programm mit „index … is out of bounds“. Sie lassen sich jetzt öffnen.
+- **Speicher.** Ein sehr dichtes Kleidungsstück braucht weniger davon, mit demselben Ergebnis.
 
 ## Download · Téléchargement
 
