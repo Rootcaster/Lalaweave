@@ -141,8 +141,10 @@ def run_setup(mods, game_dir, say=print):
     s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; current = set(); n = 0
     for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*')), ('Neolithe', ('*[Nn][eéEÉ]olithe*',))):
         for d in dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True)):
+            have = {k.split('_')[0] for k in current if k.split('_')[1] == family}
             fs = (_neolithe_models(d) if family == 'Neolithe' else
                   [(f, f.stem[-3:], None) for f in _source_models(d)])
+            if have and (family != 'YAB+' or 'dwn' in have): fs = [x for x in fs if x[1] not in have]       # another folder only brings the parts the first ones lack, feet for example
             if not fs: continue
             for f, pl, option_name in fs:
                 b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
@@ -161,7 +163,7 @@ def run_setup(mods, game_dir, say=print):
                 current.add(name)
                 (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
             say(f'{family} : {d.name}')
-            if family != 'YAB+' or any(name.startswith('dwn_YAB+') for name in current): break
+            if all(any(k.startswith(f'{pl}_{family}_') for k in current) for pl in PLACES): break
     from . import men
     for_men = men.setup(mods, flux, say); current |= for_men; n += len(for_men)
     if not n:

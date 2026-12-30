@@ -126,3 +126,25 @@ class Preparation(unittest.TestCase):
             self.assertFalse(old.exists())
             self.assertFalse(old.with_suffix('.txt').exists())
             self.assertEqual(bodies.installed(), {'bibo'})
+
+    def test_missing_parts_come_from_another_folder(self):
+        """The first folder of a body may hold a top alone: the other parts are taken from the next ones."""
+        import tempfile
+        import numpy as np
+        def skin(raw, pattern=None):
+            return dict(P=np.full((800, 3), float(raw)), T=np.zeros((1, 3)), W=np.zeros((800, 1)), bone_names=['a'], UV=np.zeros((800, 2))) if raw else None
+        with tempfile.TemporaryDirectory() as d, patch.object(bodies, 'DATA', Path(d)), \
+             patch.object(bodies.sqpack, 'ROOT', ''), patch.object(bodies.sqpack, '_idx', {}), \
+             patch.object(bodies.sqpack, 'read', return_value=b'skeleton'), \
+             patch.object(bodies, '_skeleton', return_value=([], [], [])), patch.object(bodies, 'read_skin', side_effect=skin):
+            root = Path(d); (root / 'game/sqpack/ffxiv').mkdir(parents=True)
+            for shape in (*bodies.SHAPES, 'closed'):
+                (root / 'FluxHD2' / shape).mkdir(parents=True)
+                for place in ('top',) if shape != 'closed' else ('glv', 'sho', 'dwn'): (root / 'FluxHD2' / shape / f'c1201e0000_{place}.mdl').touch()
+            def body(name, **parts):
+                (root / name).mkdir()
+                for place, value in parts.items(): (root / name / f'c0201e0000_{place}.mdl').write_text(str(value))
+            body('Bibo+ Z top only', top=1); body('Bibo+ M', top=2, dwn=3, glv=4, sho=5); body('Bibo+ A', top=6, dwn=7, glv=8, sho=9)
+            bodies.run_setup(root, root, lambda s: None); found = {}
+            for f in (root / 'sources').glob('*.npz'): found.setdefault(f.name[:3], []).append(float(bodies._load(f)['P'][0, 0]))
+            self.assertEqual(found, dict(top=[1.], dwn=[3.], glv=[4.], sho=[5.]))

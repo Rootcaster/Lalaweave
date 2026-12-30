@@ -14,6 +14,7 @@ KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top
 
 MAN_KEY = re.compile(KEY.pattern.replace('c0201', 'c0101'), re.I)
 LALA_KEY = re.compile(KEY.pattern.replace('c0201', 'c(?:1101|1201)'), re.I)
+LALA_SKIN = re.compile(rb'mt_c1[12]01b0001_(\w+)\.mtrl')       # g: Otopop, a: the body of the game
 
 
 def carriers(g):
@@ -103,6 +104,11 @@ class Pack:
                                             and q['eq'] == o['eq'] for q in opts):
                     continue
                 selected.setdefault(slot, []).append(o)
+        if self.is_oto:       # the same garment for the body of the game or for another Lalafell body would be fitted as if it were made for Otopop
+            skins = {}
+            for l in selected.values():
+                for o in l: skins.setdefault(id(o['option']), set()).update(LALA_SKIN.findall(self.raw_model(o)))
+            selected = {slot: [o for o in l if not skins[id(o['option'])] or b'g' in skins[id(o['option'])]] or l for slot, l in selected.items()}
         self.options = selected
         if 'ear' in self.options and any(self._on_the_head(o) for o in self.options['ear']): del self.options['ear']; self.notice.append(txt('The earrings in this pack are not converted.'))       # the bodies have no head to follow
         if not self.options: raise ValueError(txt('No compatible Hyur or Otopop outfit found.'))

@@ -13,6 +13,10 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - The skin of the last correction is computed on the way back to the outfit page: the former skin stayed when the page was left too early.
 - The brushes used on a moving outfit act on the point under the mouse, and no longer elsewhere on the outfit.
 - The light on a previewed part no longer turns at each picture of the animation.
+- Models that hold two different addresses for their data are read like in the game, and no longer stop the conversion with an error (“index … is out of bounds”).
+- In a mod made for Otopop and other Lalafell bodies, only the Otopop garments are offered: the ones for the body of the game were recommended by mistake.
+- “Prepare” takes the parts that the first folder of a body lacks, feet for example, from the other folders of that body. The conversion stopped with “Missing Hyur reference”.
+- A very dense garment no longer fills the memory: the same result with a third of the memory, or less.
 
 ## [1.0.0-beta.15] - 2026-12-29
 
