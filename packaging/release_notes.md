@@ -1,25 +1,25 @@
-# Patch notes · 1.0.0-beta.17
+# Patch notes · 1.0.0-beta.18
 
 ## English
 
 **This is a beta, and it still has many bugs.**
 
-- **Black window on Linux with an NVIDIA card.** Under Wayland, the program asked the driver for the wrong kind of OpenGL and nothing was drawn. It now opens normally.
-- **When the 3D display is refused.** On Linux, the program tries other ways of drawing before it opens. If none works, a message says what to check.
+- **Packs refused by Penumbra.** When a garment that can be switched off was exported in several sizes, Penumbra could refuse the whole pack and list it under “Broken Mods”. Each size now has its own identifier, and the pack loads.
+- **Packs already refused.** Delete them in Penumbra, export the outfit again with this version, then import the new pack.
 
 ## Français
 
 **C’est une bêta, et il reste beaucoup de bugs.**
 
-- **Fenêtre noire sous Linux avec une carte NVIDIA.** Sous Wayland, le programme demandait au pilote le mauvais type d’OpenGL, et rien ne s’affichait. Il s’ouvre maintenant normalement.
-- **Quand l’affichage 3D est refusé.** Sous Linux, le programme essaie d’autres façons de dessiner avant de s’ouvrir. Si aucune ne marche, un message dit quoi vérifier.
+- **Packs refusés par Penumbra.** Quand un vêtement que l’on peut désactiver était exporté en plusieurs tailles, Penumbra pouvait refuser tout le pack et le classer dans « Broken Mods ». Chaque taille a maintenant son propre identifiant, et le pack se charge.
+- **Packs déjà refusés.** Supprime-les dans Penumbra, exporte de nouveau la tenue avec cette version, puis importe le nouveau pack.
 
 ## Deutsch
 
 **Dies ist eine Beta mit noch vielen Fehlern.**
 
-- **Schwarzes Fenster unter Linux mit einer NVIDIA-Karte.** Unter Wayland verlangte das Programm vom Treiber die falsche Art von OpenGL, und nichts wurde gezeichnet. Es öffnet sich jetzt normal.
-- **Wenn die 3D-Anzeige verweigert wird.** Unter Linux probiert das Programm vor dem Öffnen andere Wege zum Zeichnen. Funktioniert keiner, sagt eine Meldung, was zu prüfen ist.
+- **Von Penumbra abgelehnte Pakete.** Wurde ein abschaltbares Kleidungsstück in mehreren Größen exportiert, konnte Penumbra das ganze Paket ablehnen und unter „Broken Mods“ aufführen. Jede Größe hat jetzt ihre eigene Kennung, und das Paket wird geladen.
+- **Bereits abgelehnte Pakete.** Lösche sie in Penumbra, exportiere das Outfit mit dieser Version erneut und importiere dann das neue Paket.
 
 ## Download · Téléchargement
 

@@ -107,6 +107,15 @@ class Checks(unittest.TestCase):
         self.assertFalse(g[0]['Options'][0]['Files'] or g[0]['Options'][0]['Manipulations'] or base['Files'] or base['Manipulations']); self.assertTrue(all(o['Files'] and o['Manipulations'] for o in g[0]['Options'][1:]))
         with self.assertRaises(FileExistsError): self.groups(Pack(self.d / 'a.pmp'), 1)
 
+    def test_each_size_has_its_own_identifier(self):
+        """Penumbra refuses a whole mod in which two options share an identifier."""
+        f = self.d / 'ids.pmp'; ids = [f'00000000-0000-4000-8000-00000000000{i}' for i in range(3)]
+        top = [dict(Id=ids[0], Name='-Omit-', Files={}), dict(Id=ids[1], Name='Small', Files={MODEL.format('top'): 'small.mdl'}), dict(Id=ids[2], Name='Medium', Files={MODEL.format('top'): 'medium.mdl'})]
+        with ZipFile(f, 'w') as z: z.writestr('meta.json', json.dumps(dict(Name='I', FileVersion=4, Groups=[dict(Id='00000000-0000-4000-8000-000000000009', Name='Dress', Type='Single', Options=top)]))); z.writestr('small.mdl', b'small'); z.writestr('medium.mdl', b'medium')
+        found = []
+        for _ in range(2): g = self.groups(Pack(f), 1, ('Middy', 'Vanilla', 'Shini'))[1]; found.append([o['Id'] for o in g[0]['Options']]); (self.d / 'out.pmp').unlink()
+        self.assertEqual(len(set(found[0])), 4); self.assertEqual(found[0][0], ids[0]); self.assertEqual(found[0], found[1])       # the same ones at the next export
+
     def test_shape_order(self):
         base, g = self.groups(Pack(write_pack(self.d / 'o.pmp', 'O')), 1, ('Middy', 'Vanilla', 'Shini')); self.assertEqual([o['Name'] for o in g[0]['Options']], ['-Omit-', 'Vanilla', 'Middy', 'Shini'])
         for o in g[0]['Options'][1:]: self.assertTrue(all(v.endswith(f"top_{o['Name']}.mdl") for k, v in o['Files'].items() if k.endswith('.mdl')))

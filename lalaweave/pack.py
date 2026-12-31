@@ -1,5 +1,5 @@
 """Read a Penumbra pack (.pmp v3 or v4, or a .zip containing one) and write the converted pack."""
-import copy, hashlib, io, json, os, re, shutil, tempfile
+import copy, hashlib, io, json, os, re, shutil, tempfile, uuid
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
@@ -15,6 +15,12 @@ KEY = re.compile(r'^chara/(?:equipment|accessory)/([ea]\d{4})/model/c0201\1_(top
 MAN_KEY = re.compile(KEY.pattern.replace('c0201', 'c0101'), re.I)
 LALA_KEY = re.compile(KEY.pattern.replace('c0201', 'c(?:1101|1201)'), re.I)
 LALA_SKIN = re.compile(rb'mt_c1[12]01b0001_(\w+)\.mtrl')       # g: Otopop, a: the body of the game
+
+
+def own_id(option, name):
+    """An option copied once per size: each copy needs its own identifier, or Penumbra refuses the whole mod. Always the same one for the same size, so that a new export keeps the choices made in Penumbra."""
+    if option.get('Id'): option['Id'] = str(uuid.uuid5(uuid.NAMESPACE_OID, f"{option['Id']}/{name}"))
+    return option
 
 
 def carriers(g):
@@ -313,7 +319,7 @@ class Pack:
                     o = self.options[place][choice[place]]; group, off, on = optional.get(place, (None, None, None)); variants = []
                     for shape_name in menu_order(var):
                         b = var[shape_name]; n = f'lalaweave/{place}_{shape_name}.mdl'; z.writestr(n, b); fi = {re.sub(r'/model/c\d{4}', '/model/c' + r, o['entry_path']): n.replace('/', '\\') for r in (('1101',) if male else ('1101', '1201'))}
-                        if group is not None: v = copy.deepcopy(on); v['Name'] = shape_name if len(var) > 1 else o['title']; v['Files'].update(fi); variants.append(v)
+                        if group is not None: v = own_id(copy.deepcopy(on), shape_name); v['Name'] = shape_name if len(var) > 1 else o['title']; v['Files'].update(fi); variants.append(v)
                         elif len(var) == 1: base['Files'].update(fi)
                         else:
                             s = next((x for x in shape_list if x['Name'] == shape_name), None)       # the top and a jacket worn as a jewel follow the same choice

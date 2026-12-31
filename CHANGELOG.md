@@ -6,6 +6,12 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [1.0.0-beta.18] - 2026-12-31
+
+### Fixed
+
+- Penumbra refused some exported mods ("Multiple groups or options with the GUID … exist inside this mod") when a garment that can be switched off was exported in several sizes: each size now has its own identifier. Mods already exported this way have to be exported again.
+
 ## [1.0.0-beta.17] - 2026-12-30
 
 ### Fixed
@@ -193,7 +199,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - First public version: female Hyur outfits to female Lalafell using FluxHD2.
 - Library, 3D comparison, corrections and PMP export.
 
-[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.17...HEAD
+[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.18...HEAD
+[1.0.0-beta.18]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.18
 [1.0.0-beta.17]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.17
 [1.0.0-beta.16]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.16
 [1.0.0-beta.15]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.15
