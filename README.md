@@ -1,12 +1,12 @@
 <p align="center"><img src="lalaweave/icon.svg" width="96" alt=""></p>
 
-# Lalaweave 1.0.0-beta.16
+# Lalaweave 1.0.0-beta.19
 
 The library lists each PMP inside ZIP archives separately. You can also open a mod installed in Penumbra: it is only read.
 
 **Lalaweave converts Hyur outfits, for women or for men (TBSE), to FluxHD2 or Otopop, and Otopop outfits to FluxHD2. With FluxHD2, for female and male Lalafell.**
 
-[Website](https://rootcaster.github.io/Lalaweave/) · [Download beta 16](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.16) · [Multilingual website sources](docs/)
+[Website](https://rootcaster.github.io/Lalaweave/) · [Download beta 19](https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.19) · [Multilingual website sources](docs/)
 
 Linux · `./Lalaweave.sh`
 
