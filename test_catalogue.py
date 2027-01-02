@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -148,3 +149,60 @@ class Preparation(unittest.TestCase):
             bodies.run_setup(root, root, lambda s: None); found = {}
             for f in (root / 'sources').glob('*.npz'): found.setdefault(f.name[:3], []).append(float(bodies._load(f)['P'][0, 0]))
             self.assertEqual(found, dict(top=[1.], dwn=[3.], glv=[4.], sho=[5.]))
+
+    def _installed(self, root):
+        """A computer with FluxHD2 and no other body. Returns what installs one: the number in a file tells which skin it holds."""
+        (root / 'game/sqpack/ffxiv').mkdir(parents=True)
+        for shape in (*bodies.SHAPES, 'closed'):
+            (root / 'FluxHD2' / shape).mkdir(parents=True)
+            for place in ('top',) if shape != 'closed' else ('glv', 'sho', 'dwn'): (root / 'FluxHD2' / shape / f'c1201e0000_{place}.mdl').touch()
+        def body(name, **files):
+            (root / name).mkdir(exist_ok=True)
+            for stem, value in files.items(): (root / name / f'{stem}.mdl').write_text(str(value))
+        return body
+
+    def _patched(self, root):
+        import contextlib
+        import numpy as np
+        def skin(raw, pattern=None):
+            return dict(P=np.full((800, 3), float(raw)), T=np.zeros((1, 3)), W=np.zeros((800, 1)), bone_names=['a'], UV=np.zeros((800, 2))) if raw else None
+        stack = contextlib.ExitStack()
+        for p in (patch.object(bodies, 'DATA', root), patch.object(bodies.sqpack, 'ROOT', ''), patch.object(bodies.sqpack, '_idx', {}), patch.object(bodies.sqpack, 'read', return_value=b'skeleton'),
+                  patch.object(bodies, '_skeleton', return_value=([], [], [])), patch.object(bodies, 'read_skin', side_effect=skin), patch.object(bodies.config, 'guess_folders', return_value=(str(root), str(root)))): stack.enter_context(p)
+        return stack
+
+    def _found(self, root):
+        found = {}
+        for f in (root / 'sources').glob('*.npz'): found.setdefault(f.name[:3], []).append(float(bodies._load(f)['P'][0, 0]))
+        return found
+
+    def test_lone_feet_are_found(self):
+        """Feet in a folder without a chest, or under another name that only Penumbra knows, in both formats of its packs."""
+        import tempfile
+        files = {'chara/equipment/e0000/model/c0201e0000_sho.mdl': 'my feet.mdl'}
+        for name, data in ((None, None), ('meta.json', dict(FileVersion=4, Groups=[dict(Options=[dict(Name='Feet', Files=files)])])), ('group_001_feet.json', dict(Options=[dict(Name='Feet', Files=files)])), ('default_mod.json', dict(Files=files))):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d, self._patched(Path(d)):
+                root = Path(d); body = self._installed(root); body('Bibo+', c0201e0000_top=1, c0201e0000_dwn=2, c0201e0000_glv=3)
+                if name: body('Bibo+ feet', **{'my feet': 4}); (root / 'Bibo+ feet' / name).write_text(json.dumps(data))
+                else: body('Bibo+ feet', c0201e0000_sho=4)
+                bodies.run_setup(root, root, lambda s: None)
+                self.assertEqual(self._found(root), dict(top=[1.], dwn=[2.], glv=[3.], sho=[4.]))
+
+    def test_lone_feet_only_as_a_last_resort(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d, self._patched(Path(d)):
+            root = Path(d); body = self._installed(root); body('Bibo+', c0201e0000_top=1, c0201e0000_dwn=2, c0201e0000_glv=3, c0201e0000_sho=5); body('Bibo+ feet', c0201e0000_sho=4)
+            bodies.run_setup(root, root, lambda s: None)
+            self.assertEqual(self._found(root)['sho'], [5.])
+
+    def test_former_list_is_completed(self):
+        """A list of bodies without feet is read again when shoes are converted, and only then."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d, self._patched(Path(d)):
+            root = Path(d); body = self._installed(root); body('Bibo+', c0201e0000_top=1, c0201e0000_dwn=2, c0201e0000_glv=3, c0201e0000_sho=4)
+            bodies.run_setup(root, root, lambda s: None); [f.unlink() for f in (root / 'sources').glob('sho_*')]
+            bodies.complete({'top': 0}, lambda s: None); self.assertNotIn('sho', self._found(root))
+            bodies.complete({'top': 0, 'sho': 0}, lambda s: None); self.assertEqual(self._found(root)['sho'], [4.])
+            with patch.object(bodies, 'run_setup') as again: bodies.complete({'sho': 0}, lambda s: None); again.assert_not_called()
+            [f.unlink() for f in (root / 'sources').glob('sho_*')]
+            with patch.object(bodies, 'run_setup', side_effect=ValueError('no FluxHD2')): bodies.complete({'sho': 0}, lambda s: None)       # the conversion then says what is missing

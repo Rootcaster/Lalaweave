@@ -86,16 +86,17 @@ def _source_models(folder):
     return primary
 
 
-def _neolithe_models(folder):
-    """Resolve Penumbra game paths to the renamed meshes in Neolithe v4 packs."""
-    try:
-        meta = json.loads((folder / 'meta.json').read_text(encoding='utf-8-sig'))
-    except (OSError, ValueError):
-        return []
+def _declared_models(folder):
+    """{(slot, set): {file: title}} of the female bodies that Penumbra reads in this folder, whatever the names of the files."""
+    def load(f):
+        try: d = json.loads(f.read_text(encoding='utf-8-sig'))
+        except (OSError, ValueError): return {}
+        return d if isinstance(d, dict) else {}
+    meta = load(folder / 'meta.json')
     root = folder.resolve()
     models = {}
-    groups = list(meta.get('Groups') or [])
-    for group in [dict(Options=[meta.get('DefaultData') or {}]), *groups]:
+    groups = [*(meta.get('Groups') or []), *(load(f) for f in sorted(folder.glob('group_*.json')))]       # one file per group before the version 4 of these packs
+    for group in [dict(Options=[meta.get('DefaultData') or {}, load(folder / 'default_mod.json')]), *groups]:
         for option in group.get('Options') or []:
             for key, value in (option.get('Files') or {}).items():
                 match = re.fullmatch(r'chara/equipment/e(0000|0279)/model/c0201e\1_(top|dwn|glv|sho)\.mdl', key.replace(chr(92), '/').lower())
@@ -108,9 +109,24 @@ def _neolithe_models(folder):
                 if slot == 'dwn':
                     title = path.parent.name.split(' - ')[0] + ' · ' + title
                 models.setdefault((slot, match[1]), {})[path] = title
+    return models
+
+
+def _neolithe_models(folder):
+    """The renamed meshes of Neolithe packs."""
+    models = _declared_models(folder)
     if ('top', '0000') not in models: return []
     return [(path, slot, title) for slot in PLACES
             for path, title in (models.get((slot, '0000')) or models.get((slot, '0279'), {})).items()]
+
+
+def _lone_parts(folder, slot):
+    """Hands or feet of a folder without a chest, or under another file name. Only used when no body brings them."""
+    declared = _declared_models(folder)
+    for eq in ('0000', '0279'):
+        named = sorted(folder.rglob(f'c0201e{eq}_{slot}.mdl')); r = dict.fromkeys(named) | declared.get((slot, eq), {})
+        if r: return [(f, slot, title) for f, title in r.items()]
+    return []
 
 
 def flux_folder(mods):
@@ -139,31 +155,41 @@ def run_setup(mods, game_dir, say=print):
     (c / 'dwn.mdl').write_bytes(pick_one('/closed/', 'c1201e0000_dwn')); (c / 'glv.mdl').write_bytes(pick_one('c1201e0000_glv')); (c / 'sho.mdl').write_bytes(pick_one('c1201e0000_sho'))
     say('FluxHD2 : ' + flux.name)
     s = DATA / 'sources'; s.mkdir(exist_ok=True); seen = {}; current = set(); n = 0
-    for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*')), ('Neolithe', ('*[Nn][eéEÉ]olithe*',))):
-        for d in dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True)):
+    def keep(family, fs):
+        """Write the skins of these models. Returns how many were kept."""
+        kept = 0
+        for f, pl, option_name in fs:
+            b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
+            if pl not in PLACES or h in seen: continue
+            seen[h] = 1
+            try: p = read_skin(b, r'b0001_bibo\.mtrl$')
+            except Exception: continue
+            if p is None or len(p['P']) < 800: continue
+            geo_h = hashlib.md5(np.round(p['P'], 4).tobytes()).hexdigest()[:10]
+            if geo_h in seen: continue
+            seen[geo_h] = 1
+            title = option_name or (f.parts[f.parts.index('chara') - 1] if 'chara' in f.parts else f'{pl} {f.parent.name}')
+            suffix = '_e0279' if f.stem.startswith('c0201e0279_') else ''
+            name = f'{pl}_{family}_{geo_h}{suffix}'
+            _save(s / (name + '.npz'), p)
+            current.add(name)
+            (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); kept += 1
+        return kept
+    families = {family: list(dict.fromkeys(d for m in pattern for d in sorted(mods.glob(m), reverse=True))) for family, pattern in (('Rue+', ('hs-Rue+*', '*Rue+*')), ('YAB+', ('*Yet Another Body+*', '*YAB+*')), ('Tre+', ('hs-Tre-*', '*Tre+*', '*Tre*')), ('Bibo+', ('Bibo+*', '*Bibo*')), ('Neolithe', ('*[Nn][eéEÉ]olithe*',)))}
+    for family, folders in families.items():
+        for d in folders:
             have = {k.split('_')[0] for k in current if k.split('_')[1] == family}
             fs = (_neolithe_models(d) if family == 'Neolithe' else
                   [(f, f.stem[-3:], None) for f in _source_models(d)])
             if have and (family != 'YAB+' or 'dwn' in have): fs = [x for x in fs if x[1] not in have]       # another folder only brings the parts the first ones lack, feet for example
             if not fs: continue
-            for f, pl, option_name in fs:
-                b = f.read_bytes(); h = hashlib.md5(b).hexdigest()[:10]
-                if pl not in PLACES or h in seen: continue
-                seen[h] = 1
-                try: p = read_skin(b, r'b0001_bibo\.mtrl$')
-                except Exception: continue
-                if p is None or len(p['P']) < 800: continue
-                geo_h = hashlib.md5(np.round(p['P'], 4).tobytes()).hexdigest()[:10]
-                if geo_h in seen: continue
-                seen[geo_h] = 1
-                title = option_name or (f.parts[f.parts.index('chara') - 1] if 'chara' in f.parts else f'{pl} {f.parent.name}')
-                suffix = '_e0279' if f.stem.startswith('c0201e0279_') else ''
-                name = f'{pl}_{family}_{geo_h}{suffix}'
-                _save(s / (name + '.npz'), p)
-                current.add(name)
-                (s / (name + '.txt')).write_text(f'{family} · {title}', encoding='utf-8'); n += 1
+            n += keep(family, fs)
             say(f'{family} : {d.name}')
             if all(any(k.startswith(f'{pl}_{family}_') for k in current) for pl in PLACES): break
+    for slot in ('glv', 'sho'):       # hands and feet are nearly the same on all these bodies: one is enough
+        if not current or any(k.startswith(slot + '_') for k in current): continue
+        for family, d in ((family, d) for family, folders in families.items() for d in folders):
+            if k := keep(family, _lone_parts(d, slot)): n += k; say(f'{family} : {d.name}'); break
     from . import men
     for_men = men.setup(mods, flux, say); current |= for_men; n += len(for_men)
     if not n:
@@ -182,6 +208,15 @@ def run_setup(mods, game_dir, say=print):
 
 
 def ready(): return (DATA / 'ready.json').exists()
+def complete(wanted, say=print):
+    """Read the installed bodies again if the list lacks a part to convert: it may date from a former version, which did not find it, or from before a body was installed."""
+    have = {f.name[:3] for f in (DATA / 'sources').glob('*.npz') if '_TBSE' not in f.name}
+    if not have or have >= set(wanted) & set(PLACES): return
+    mods, game_dir = config.guess_folders()
+    if not mods or not game_dir: return
+    say(txt('Reading the installed bodies'))
+    try: run_setup(mods, game_dir, say)
+    except (OSError, ValueError, LookupError, struct.error): pass       # the conversion goes on with the former list, and says what it lacks
 def installed(): return {f.name.split('_')[1].rstrip('+').lower() for f in (DATA / 'sources').glob('top_*.npz') if '_TBSE' not in f.name}       # bodies for women
 
 

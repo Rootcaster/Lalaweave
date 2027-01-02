@@ -6,6 +6,13 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 
 ## [Unreleased]
 
+## [1.0.0-beta.19] - 2027-01-02
+
+### Fixed
+
+- “Missing Hyur reference” when a mod is converted after an update: the list of bodies made by a former version was kept, without the feet for example. Lalaweave now reads the installed bodies again by itself when a part to convert is missing.
+- Hands and feet installed in a folder of their own, or under another file name, are found when no other body brings them. Neolithe is also read in the former format of Penumbra.
+
 ## [1.0.0-beta.18] - 2026-12-31
 
 ### Fixed
@@ -199,7 +206,8 @@ Patch notes in English, French and German: [releases](https://github.com/Rootcas
 - First public version: female Hyur outfits to female Lalafell using FluxHD2.
 - Library, 3D comparison, corrections and PMP export.
 
-[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.18...HEAD
+[Unreleased]: https://github.com/Rootcaster/Lalaweave/compare/v1.0.0-beta.19...HEAD
+[1.0.0-beta.19]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.19
 [1.0.0-beta.18]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.18
 [1.0.0-beta.17]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.17
 [1.0.0-beta.16]: https://github.com/Rootcaster/Lalaweave/releases/tag/v1.0.0-beta.16

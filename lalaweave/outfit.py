@@ -82,7 +82,9 @@ def _fit_shoe(p, X, S):
 class Outfit:
     """Everything that depends on the pack and the chosen variants, before any edit."""
     def __init__(self, pack, choice, say=lambda x: None):
-        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; self.man = getattr(pack, 'race', men.WOMAN) == men.MAN; cat = bodies.Catalogue(self.man) if self.man else bodies.Catalogue(); family = pack.region_of(self.choice)
+        self.pack, self.choice = pack, dict(choice); self.part_list = []; self.skins = {}; self.raw_models = {}; self.man = getattr(pack, 'race', men.WOMAN) == men.MAN
+        if not self.man and not pack.is_oto: bodies.complete(self.choice, say)
+        cat = bodies.Catalogue(self.man) if self.man else bodies.Catalogue(); family = pack.region_of(self.choice)
         for pl in PLACES + JEWELS:
             if pl not in self.choice: continue
             b = pack.raw_model(pack.options[pl][self.choice[pl]]); ms, info = mdl.read(b); self.raw_models[pl] = (ms, info); self.skins[pl] = bodies.read_skin(b, r'b0001_(?!.*(pube|finger|claw|pierc|nail|bra)).*\.mtrl$')
